@@ -6,6 +6,11 @@ export interface GraphNode {
   type: NodeType;
   area?: string;
   degree: number;
+  body?: string;
+  date?: string;
+  projeto?: string;
+  stack?: string[];
+  tags?: string[];
 }
 
 export interface GraphEdge {

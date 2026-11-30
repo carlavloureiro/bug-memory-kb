@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { GraphData, GraphNode } from '../../types/graph';
 import { GraphView } from '../../components/GraphView';
+import { MarkdownView } from '../../components/MarkdownView';
 import * as S from './styles';
 
 export function GraphPage() {
@@ -8,6 +10,7 @@ export function GraphPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const baseUrl = import.meta.env.BASE_URL.endsWith('/')
     ? import.meta.env.BASE_URL
@@ -44,6 +47,13 @@ export function GraphPage() {
     };
   }, [dataUrl]);
 
+  // Ao trocar de nota, a rolagem do painel lateral volta ao topo
+  useEffect(() => {
+    if (panelRef.current) {
+      panelRef.current.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [selectedNodeId]);
+
   // Nó selecionado no momento
   const selectedNode = useMemo(() => {
     if (!selectedNodeId || !data) return null;
@@ -77,6 +87,20 @@ export function GraphPage() {
       .filter((n): n is GraphNode => Boolean(n));
   }, [selectedNodeId, data]);
 
+  // Metadados existentes do nó selecionado
+  const hasMetadata = useMemo(() => {
+    if (!selectedNode) return false;
+    return Boolean(
+      selectedNode.date ||
+      selectedNode.projeto ||
+      selectedNode.area ||
+      (selectedNode.stack && selectedNode.stack.length > 0) ||
+      (selectedNode.tags && selectedNode.tags.length > 0)
+    );
+  }, [selectedNode]);
+
+  const location = useLocation();
+
   // Agrupamento para a lista acessível
   const bugs = useMemo(() => {
     return data?.nodes.filter((n) => n.type === 'bug') || [];
@@ -90,7 +114,9 @@ export function GraphPage() {
     <S.PageContainer>
       <S.Header>
         <S.HeaderTitle>Grafo de Conhecimento</S.HeaderTitle>
-        <S.BackLink to="/">← Página inicial</S.BackLink>
+        {location.pathname !== '/' && (
+          <S.BackLink to="/">← Início</S.BackLink>
+        )}
       </S.Header>
 
       {loading && (
@@ -123,12 +149,18 @@ export function GraphPage() {
             </S.GraphArea>
 
             {selectedNode && (
-              <S.SidePanel aria-label={`Detalhes de ${selectedNode.title}`}>
+              <S.SidePanel
+                ref={panelRef}
+                role="region"
+                aria-label={`Detalhes da nota: ${selectedNode.title}`}
+              >
+                {/* 1. Etiqueta do tipo e botão Fechar */}
                 <S.PanelHeader>
                   <S.Badge $isBug={selectedNode.type === 'bug'}>
                     {selectedNode.type === 'bug' ? 'Bug' : 'Conceito'}
                   </S.Badge>
                   <S.CloseButton
+                    type="button"
                     onClick={() => setSelectedNodeId(null)}
                     aria-label="Fechar painel de detalhes"
                   >
@@ -136,15 +168,66 @@ export function GraphPage() {
                   </S.CloseButton>
                 </S.PanelHeader>
 
-                <S.PanelTitle>{selectedNode.title}</S.PanelTitle>
+                {/* 2. Título com aria-live="polite" */}
+                <S.PanelTitle aria-live="polite">{selectedNode.title}</S.PanelTitle>
 
-                <S.PanelMeta>
-                  {selectedNode.area && <span>Área: {selectedNode.area}</span>}
-                  <span>Conexões: {selectedNode.degree}</span>
-                </S.PanelMeta>
+                {/* 3. Metadados que existirem (data, projeto, área; stack e tags como chips) */}
+                {hasMetadata && (
+                  <S.MetadataSection>
+                    {selectedNode.date && (
+                      <S.MetadataItem>
+                        <span className="label">Data:</span>
+                        <span>{selectedNode.date}</span>
+                      </S.MetadataItem>
+                    )}
+                    {selectedNode.projeto && (
+                      <S.MetadataItem>
+                        <span className="label">Projeto:</span>
+                        <span>{selectedNode.projeto}</span>
+                      </S.MetadataItem>
+                    )}
+                    {selectedNode.area && (
+                      <S.MetadataItem>
+                        <span className="label">Área:</span>
+                        <span>{selectedNode.area}</span>
+                      </S.MetadataItem>
+                    )}
+                    {selectedNode.stack && selectedNode.stack.length > 0 && (
+                      <S.ChipGroup>
+                        <S.ChipLabel>Stack</S.ChipLabel>
+                        <S.ChipList>
+                          {selectedNode.stack.map((item) => (
+                            <S.Chip key={item}>{item}</S.Chip>
+                          ))}
+                        </S.ChipList>
+                      </S.ChipGroup>
+                    )}
+                    {selectedNode.tags && selectedNode.tags.length > 0 && (
+                      <S.ChipGroup>
+                        <S.ChipLabel>Tags</S.ChipLabel>
+                        <S.ChipList>
+                          {selectedNode.tags.map((tag) => (
+                            <S.Chip key={tag}>#{tag}</S.Chip>
+                          ))}
+                        </S.ChipList>
+                      </S.ChipGroup>
+                    )}
+                  </S.MetadataSection>
+                )}
 
+                {/* 4. CONTEÚDO da nota */}
+                <S.ContentSection>
+                  <MarkdownView
+                    body={selectedNode.body}
+                    onSelectNote={setSelectedNodeId}
+                  />
+                </S.ContentSection>
+
+                {/* 5. Notas conectadas */}
                 <S.ConnectedSection>
-                  <S.ConnectedTitle>Notas conectadas ({connectedNodes.length})</S.ConnectedTitle>
+                  <S.ConnectedTitle>
+                    Notas conectadas ({connectedNodes.length})
+                  </S.ConnectedTitle>
                   {connectedNodes.length > 0 ? (
                     <S.ConnectedList>
                       {connectedNodes.map((conn) => (

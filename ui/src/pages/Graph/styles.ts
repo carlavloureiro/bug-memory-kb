@@ -6,7 +6,7 @@ export const PageContainer = styled.main`
   flex-direction: column;
   min-height: 100vh;
   padding: 1.5rem;
-  max-width: 100vw;
+  max-width: 1500px;
   margin: 0 auto;
   box-sizing: border-box;
 `;
@@ -43,49 +43,66 @@ export const MainContent = styled.div`
   display: flex;
   flex: 1;
   gap: 1.5rem;
-  min-height: 550px;
+  height: 650px;
+  min-height: 600px;
   position: relative;
 
   @media (max-width: 900px) {
     flex-direction: column;
+    height: auto;
   }
 `;
 
 export const GraphArea = styled.div`
   flex: 1;
-  min-height: 550px;
+  height: 100%;
+  min-height: 500px;
   display: flex;
   flex-direction: column;
 `;
 
+/* Painel lateral: mesma altura do grafo, overflow-y: auto, largura entre 420 e 480px */
 export const SidePanel = styled.aside`
-  width: 340px;
+  width: 450px;
+  min-width: 420px;
+  max-width: 480px;
+  height: 100%;
+  overflow-y: auto;
   background-color: ${({ theme }) => theme.colors.surface};
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-radius: 8px;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
 
   @media (max-width: 900px) {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    max-height: 600px;
   }
 `;
 
 export const PanelHeader = styled.div`
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.5rem;
 `;
 
-export const PanelTitle = styled.h2`
-  font-size: 1.15rem;
-  color: ${({ theme }) => theme.colors.text};
-  margin: 0;
-  word-break: break-word;
+export const Badge = styled.span<{ $isBug: boolean }>`
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  background-color: ${({ $isBug, theme }) => ($isBug ? theme.colors.accent : theme.colors.text)};
+  color: ${({ theme }) => theme.colors.background};
+  width: fit-content;
 `;
 
 export const CloseButton = styled.button`
@@ -102,31 +119,77 @@ export const CloseButton = styled.button`
   }
 `;
 
-export const Badge = styled.span<{ $isBug: boolean }>`
-  display: inline-block;
-  padding: 0.2rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  background-color: ${({ $isBug, theme }) => ($isBug ? theme.colors.accent : theme.colors.text)};
-  color: ${({ theme }) => theme.colors.background};
-  width: fit-content;
+export const PanelTitle = styled.h2`
+  font-size: 1.25rem;
+  color: ${({ theme }) => theme.colors.text};
+  margin: 0;
+  line-height: 1.35;
+  word-break: break-word;
 `;
 
-export const PanelMeta = styled.div`
+export const MetadataSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: ${({ theme }) => theme.colors.textMuted};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  padding-bottom: 0.875rem;
+`;
+
+export const MetadataItem = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: ${({ theme }) => theme.colors.text};
+
+  span.label {
+    color: ${({ theme }) => theme.colors.textMuted};
+    font-size: 0.8125rem;
+    min-width: 55px;
+  }
+`;
+
+export const ChipGroup = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.875rem;
+  margin-top: 0.25rem;
+`;
+
+export const ChipLabel = styled.span`
   color: ${({ theme }) => theme.colors.textMuted};
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+`;
+
+export const ChipList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+`;
+
+export const Chip = styled.span`
+  background-color: ${({ theme }) => theme.colors.background};
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 4px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.75rem;
+  color: ${({ theme }) => theme.colors.text};
+`;
+
+export const ContentSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  padding-bottom: 1.25rem;
 `;
 
 export const ConnectedSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  flex: 1;
+  gap: 0.75rem;
 `;
 
 export const ConnectedTitle = styled.h3`
@@ -142,8 +205,6 @@ export const ConnectedList = styled.ul`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-height: 320px;
-  overflow-y: auto;
 `;
 
 export const ConnectedItemButton = styled.button`

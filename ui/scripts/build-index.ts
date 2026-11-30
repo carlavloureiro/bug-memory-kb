@@ -11,6 +11,11 @@ export interface GraphNode {
   type: NodeType;
   area?: string;
   degree: number;
+  body?: string;
+  date?: string;
+  projeto?: string;
+  stack?: string[];
+  tags?: string[];
 }
 
 export interface GraphEdge {
@@ -47,8 +52,50 @@ export interface BuildIndexOptions {
 }
 
 /**
- * Detects wiki-style links: [[alvo]], [[alvo|texto]], [[alvo#seção]].
- * Returns array of target note names (without extension or section/alias).
+ * Normaliza datas para o formato AAAA-MM-DD.
+ * O gray-matter pode devolver objeto Date ou string.
+ */
+export function normalizeDate(dateVal: unknown): string | undefined {
+  if (!dateVal) return undefined;
+  if (dateVal instanceof Date) {
+    if (isNaN(dateVal.getTime())) return undefined;
+    return dateVal.toISOString().split('T')[0];
+  }
+  if (typeof dateVal === 'string') {
+    const str = dateVal.trim();
+    if (!str) return undefined;
+    const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (match) return match[1];
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString().split('T')[0];
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Normaliza array de strings (como stack ou tags).
+ * Se vier como string (ex: "react, typescript"), transforma em array.
+ */
+export function normalizeStringArray(val: unknown): string[] | undefined {
+  if (!val) return undefined;
+  if (Array.isArray(val)) {
+    const arr = val.map(v => String(v).trim()).filter(Boolean);
+    return arr.length > 0 ? arr : undefined;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed) return undefined;
+    const arr = trimmed.split(',').map(s => s.trim()).filter(Boolean);
+    return arr.length > 0 ? arr : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Detecta wiki-style links: [[alvo]], [[alvo|texto]], [[alvo#seção]].
+ * Retorna array de alvos de notas limpos (sem extensão nem seção/alias).
  */
 export function extractWikiLinks(text: string): string[] {
   const matches = text.matchAll(/\[\[([^[\]]+)\]\]/g);
@@ -56,9 +103,9 @@ export function extractWikiLinks(text: string): string[] {
 
   for (const match of matches) {
     const raw = match[1];
-    // [[alvo|texto]] -> split on '|' first to drop alias
+    // [[alvo|texto]] -> divide por '|' primeiro para descartar alias
     const [targetAndSection] = raw.split('|');
-    // [[alvo#seção]] -> split on '#' to drop section
+    // [[alvo#seção]] -> divide por '#' para descartar seção
     const [rawTarget] = targetAndSection.split('#');
     const cleaned = rawTarget.trim().replace(/\.md$/i, '');
 
@@ -71,10 +118,57 @@ export function extractWikiLinks(text: string): string[] {
 }
 
 /**
- * Builds the graph in memory from a list of files without touching disk.
+ * Converte wikilinks no corpo Markdown:
+ *   [[alvo]]       -> [alvo](wikilink:ID)
+ *   [[alvo|texto]] -> [texto](wikilink:ID)
+ *   [[alvo#seção]] -> [alvo](wikilink:ID)
+ * ID é o id do nó resolvido pelo nome do arquivo sem extensão, ignorando maiúsculas.
+ * Alvo inexistente: deixa só o texto, sem link.
+ */
+export function convertWikiLinks(
+  content: string,
+  idLookup: Map<string, string>
+): string {
+  return content.replace(/\[\[([^[\]]+)\]\]/g, (_, rawContent) => {
+    const hasPipe = rawContent.includes('|');
+    let targetPart: string;
+    let displayText: string | null = null;
+
+    if (hasPipe) {
+      const parts = rawContent.split('|');
+      targetPart = parts[0];
+      displayText = parts.slice(1).join('|').trim();
+    } else {
+      targetPart = rawContent;
+    }
+
+    const [rawTarget] = targetPart.split('#');
+    const cleanedTarget = rawTarget.trim().replace(/\.md$/i, '');
+
+    if (displayText === null) {
+      displayText = cleanedTarget;
+    }
+
+    if (!cleanedTarget) {
+      return displayText;
+    }
+
+    const resolvedId = idLookup.get(cleanedTarget.toLowerCase());
+
+    if (resolvedId) {
+      return `[${displayText}](wikilink:${resolvedId})`;
+    } else {
+      // Alvo inexistente: deixa só o texto, sem link
+      return displayText;
+    }
+  });
+}
+
+/**
+ * Constrói o grafo em memória a partir de uma lista de arquivos sem tocar no disco.
  */
 export function buildGraphFromFiles(files: FileInput[]): GraphResult {
-  // Filter out .obsidian and non-markdown files
+  // Filtrar arquivos .obsidian e não-markdown
   const markdownFiles = files.filter(f => {
     const normalized = f.path.replace(/\\/g, '/');
     if (normalized.includes('.obsidian')) return false;
@@ -86,17 +180,22 @@ export function buildGraphFromFiles(files: FileInput[]): GraphResult {
     title: string;
     type: NodeType;
     area?: string;
+    date?: string;
+    projeto?: string;
+    stack?: string[];
+    tags?: string[];
+    rawBody: string;
     filePath: string;
     rawContent: string;
   }
 
   const validNotes: ParsedNote[] = [];
-  const idLookup = new Map<string, string>(); // lowercase target -> actual note.id
+  const idLookup = new Map<string, string>(); // alvo em minúsculas -> id real da nota
 
   for (const file of markdownFiles) {
-    const { data } = matter(file.content);
+    const { data, content } = matter(file.content);
 
-    // Ignore notes with draft: true in frontmatter
+    // Ignorar notas com draft: true no cabeçalho
     if (data.draft === true || data.draft === 'true') {
       continue;
     }
@@ -104,28 +203,46 @@ export function buildGraphFromFiles(files: FileInput[]): GraphResult {
     const normalizedPath = file.path.replace(/\\/g, '/');
     const id = path.basename(normalizedPath, path.extname(normalizedPath));
 
-    // type = "bug" se o arquivo está em content/bugs, "conceito" se está em content/conceitos
+    // type = "bug" se em bugs, "conceito" se em conceitos
     const isBug = normalizedPath.includes('/bugs/') || normalizedPath.startsWith('bugs/');
     const isConceito = normalizedPath.includes('/conceitos/') || normalizedPath.startsWith('conceitos/');
     const type: NodeType = isBug ? 'bug' : isConceito ? 'conceito' : 'outro';
 
-    // title: se não existir, use o nome do arquivo (sem extensão)
+    // title ou titulo (se não existir, use o nome do arquivo sem extensão)
     const rawTitle = data.title ?? data.titulo;
     const title = (rawTitle !== undefined && rawTitle !== null && String(rawTitle).trim() !== '')
       ? String(rawTitle).trim()
       : id;
 
-    // area: opcional
+    // date ou data normalizada
+    const date = normalizeDate(data.date ?? data.data);
+
+    // projeto (opcional)
+    const rawProjeto = data.projeto;
+    const projeto = (rawProjeto !== undefined && rawProjeto !== null && String(rawProjeto).trim() !== '')
+      ? String(rawProjeto).trim()
+      : undefined;
+
+    // area (opcional)
     const rawArea = data.area;
     const area = (rawArea !== undefined && rawArea !== null && String(rawArea).trim() !== '')
       ? String(rawArea).trim()
       : undefined;
+
+    // stack e tags normalizados (array de strings)
+    const stack = normalizeStringArray(data.stack);
+    const tags = normalizeStringArray(data.tags);
 
     validNotes.push({
       id,
       title,
       type,
       area,
+      date,
+      projeto,
+      stack,
+      tags,
+      rawBody: content.trim(),
       filePath: file.path,
       rawContent: file.content,
     });
@@ -144,7 +261,7 @@ export function buildGraphFromFiles(files: FileInput[]): GraphResult {
     for (const target of targets) {
       const normalizedTarget = target.toLowerCase();
 
-      // Ignore self-links
+      // Ignora links para a própria nota
       if (normalizedTarget === note.id.toLowerCase()) {
         continue;
       }
@@ -171,26 +288,33 @@ export function buildGraphFromFiles(files: FileInput[]): GraphResult {
     }
   }
 
-  // Calculate degree for each node (degree = número de conexões do nó)
+  // Calcular degree e converter wikilinks no body
   const nodes: GraphNode[] = validNotes.map(note => {
     const degree = edges.filter(e => e.source === note.id || e.target === note.id).length;
+    const convertedBody = convertWikiLinks(note.rawBody, idLookup);
+
     const node: GraphNode = {
       id: note.id,
       title: note.title,
       type: note.type,
       degree,
+      body: convertedBody,
     };
-    if (note.area) {
-      node.area = note.area;
-    }
+
+    if (note.area) node.area = note.area;
+    if (note.date) node.date = note.date;
+    if (note.projeto) node.projeto = note.projeto;
+    if (note.stack && note.stack.length > 0) node.stack = note.stack;
+    if (note.tags && note.tags.length > 0) node.tags = note.tags;
+
     return node;
   });
 
-  // Sort nodes and edges for deterministic output
+  // Ordenar nós e arestas de forma determinística
   nodes.sort((a, b) => a.id.localeCompare(b.id));
   edges.sort((a, b) => a.source.localeCompare(b.source) || a.target.localeCompare(b.target));
 
-  // Detect orphan notes (sem nenhuma conexão)
+  // Detectar notas órfãs
   const orphanNotes = nodes.filter(n => n.degree === 0);
 
   return {
@@ -201,7 +325,7 @@ export function buildGraphFromFiles(files: FileInput[]): GraphResult {
 }
 
 /**
- * Builds the graph index from disk and writes graph.json.
+ * Constrói o índice do grafo a partir do disco e grava graph.json.
  */
 export function buildIndex(options: BuildIndexOptions = {}): GraphResult {
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -256,7 +380,7 @@ export function buildIndex(options: BuildIndexOptions = {}): GraphResult {
     }
   }
 
-  // Ensure output directory exists and write graph.json
+  // Garantir diretório e gravar graph.json
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(result.graph, null, 2), 'utf8');
 
@@ -268,7 +392,7 @@ export function buildIndex(options: BuildIndexOptions = {}): GraphResult {
   return result;
 }
 
-// Auto-run if executed directly
+// Execução direta via CLI
 const isMain = () => {
   if (!process.argv[1]) return false;
   try {
