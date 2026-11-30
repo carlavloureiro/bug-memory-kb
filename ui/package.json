@@ -6,17 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "index": "tsx scripts/build-index.ts",
+    "predev": "npm run index",
+    "prebuild": "npm run index",
+    "test": "tsx --test scripts/build-index.test.ts"
   },
   "dependencies": {
+    "gray-matter": "^4.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-force-graph-2d": "^1.29.3",
+    "react-router-dom": "^7.18.7",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }
