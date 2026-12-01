@@ -1,6 +1,50 @@
 import bugIllustration from '../../../assets/bug-png.png';
 import * as S from './styles';
 
+interface AnatomyTerm {
+  label: string;
+  side: 'left' | 'right';
+  top: number;
+  anchorX: number;
+  lineLength: number;
+  delay: number;
+}
+
+const ANATOMY_TERMS: AnatomyTerm[] = [
+  {
+    label: 'stale closure',
+    side: 'left',
+    top: 39.5,
+    anchorX: 38.8,
+    lineLength: 124,
+    delay: 0.15,
+  },
+  {
+    label: 'race condition',
+    side: 'right',
+    top: 26.5,
+    anchorX: 69.2,
+    lineLength: 100,
+    delay: 0.45,
+  },
+  {
+    label: 'memory leak',
+    side: 'left',
+    top: 78.5,
+    anchorX: 29,
+    lineLength: 62,
+    delay: 0.75,
+  },
+  {
+    label: 'infinite loop',
+    side: 'right',
+    top: 64.5,
+    anchorX: 78.8,
+    lineLength: 64,
+    delay: 1.05,
+  },
+];
+
 function ReactAtomIcon() {
   return (
     <svg
@@ -74,10 +118,25 @@ export function HeroSection() {
         </S.ContentColumn>
 
         <S.IllustrationColumn>
-          <S.BugIllustration
-            src={bugIllustration}
-            alt="Ilustração de um besouro"
-          />
+          <S.BeetleStage>
+            <S.BugIllustration
+              src={bugIllustration}
+              alt="Ilustração de um besouro"
+            />
+            {ANATOMY_TERMS.map((term) => (
+              <S.AnatomyCallout
+                key={term.label}
+                $side={term.side}
+                $top={term.top}
+                $anchorX={term.anchorX}
+                $delay={term.delay}
+                aria-hidden="true"
+              >
+                <S.CalloutBox>{term.label}</S.CalloutBox>
+                <S.CalloutLine $length={term.lineLength} />
+              </S.AnatomyCallout>
+            ))}
+          </S.BeetleStage>
         </S.IllustrationColumn>
       </S.HeroInner>
     </S.HeroContainer>

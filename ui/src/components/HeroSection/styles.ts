@@ -1,5 +1,16 @@
 import { Link } from 'react-router-dom';
-import styled, { css } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
+
+const fadeInCallout = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(calc(-50% + 6px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+`;
 
 export const HeroContainer = styled.section`
   min-height: 100vh;
@@ -10,26 +21,27 @@ export const HeroContainer = styled.section`
   align-items: center;
   justify-content: center;
   padding: 3rem clamp(1.5rem, 6vw, 5rem);
+  overflow-x: hidden;
 `;
 
 export const HeroInner = styled.div`
   width: 100%;
-  max-width: 1180px;
+  max-width: 1200px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: clamp(2rem, 5vw, 4.5rem);
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
     flex-direction: column;
     align-items: flex-start;
-    gap: 2.5rem;
+    gap: 3rem;
   }
 `;
 
 export const ContentColumn = styled.div`
   flex: 1 1 auto;
-  max-width: 580px;
+  max-width: 550px;
 `;
 
 export const Title = styled.h1`
@@ -142,26 +154,102 @@ export const ActionButton = styled.button`
 `;
 
 export const IllustrationColumn = styled.div`
-  flex: 0 1 450px;
+  flex: 0 1 540px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0 4.5rem;
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
     width: 100%;
     flex: none;
+    padding: 0 4rem;
+  }
+
+  @media (max-width: 640px) {
+    padding: 0 2.5rem;
+  }
+`;
+
+export const BeetleStage = styled.div`
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+
+  @media (max-width: 640px) {
+    max-width: 220px;
   }
 `;
 
 export const BugIllustration = styled.img`
   width: 100%;
-  max-width: 440px;
   height: auto;
   display: block;
   mix-blend-mode: multiply;
   user-select: none;
+`;
 
-  @media (max-width: 900px) {
-    max-width: 320px;
+interface CalloutProps {
+  $side: 'left' | 'right';
+  $top: number;
+  $anchorX: number;
+  $delay: number;
+}
+
+export const AnatomyCallout = styled.div<CalloutProps>`
+  position: absolute;
+  top: ${({ $top }) => `${$top}%`};
+  ${({ $side, $anchorX }) =>
+    $side === 'left'
+      ? css`
+          right: ${100 - $anchorX}%;
+          flex-direction: row;
+        `
+      : css`
+          left: ${$anchorX}%;
+          flex-direction: row-reverse;
+        `}
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transform: translateY(-50%);
+  animation: ${fadeInCallout} 0.6s ease-out forwards;
+  animation-delay: ${({ $delay }) => `${$delay}s`};
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+`;
+
+export const CalloutBox = styled.span`
+  display: inline-block;
+  padding: 0.35rem 0.65rem;
+  background-color: #F0EDDC;
+  border: 1px solid #8A877B;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #2B2A26;
+  white-space: nowrap;
+
+  @media (max-width: 640px) {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.625rem;
+  }
+`;
+
+export const CalloutLine = styled.span<{ $length: number }>`
+  display: block;
+  width: ${({ $length }) => `${$length}px`};
+  height: 1px;
+  background-color: #8A877B;
+  flex-shrink: 0;
+
+  @media (max-width: 640px) {
+    width: ${({ $length }) => `${Math.max(18, Math.round($length * 0.35))}px`};
   }
 `;
