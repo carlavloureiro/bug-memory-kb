@@ -1,0 +1,3 @@
+node_modules/
+*.limpo.txt
+web/public/data/index.json

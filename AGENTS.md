@@ -29,8 +29,8 @@ Este projeto será publicado, então tudo que for escrito aqui é público.
 
 ## Quando faltar informação (regra obrigatória)
 - Nunca suponha, invente ou preencha por conta própria uma informação
-  que eu não forneci. Isso vale para projeto, causa raiz, solução,
-  stack, data, versões e qualquer outro campo do template.
+  que eu não forneci. Isso vale para causa raiz, solução, stack, data,
+  versões e qualquer outro campo do template.
 - Se algo estiver faltando ou ambíguo, pergunte antes de escrever a nota.
 - Faça todas as perguntas necessárias de uma vez, em lista curta,
   em vez de uma por mensagem.
@@ -38,14 +38,12 @@ Este projeto será publicado, então tudo que for escrito aqui é público.
   explicitamente que não sei ou que não importa.
 
 ## Projeto
-- Todo bug deve registrar o projeto em que foi encontrado, no campo
-  `projeto` do cabeçalho.
-- Se eu não disser o projeto, pergunte. Não deduza pelo nome da pasta,
-  pelo código ou por bugs anteriores.
-- Use o nome do projeto exatamente como eu informar.
-- Reutilize o nome exato de projetos já registrados em `bugs/`
-  (liste os existentes antes de perguntar, e me ofereça as opções).
-  Só crie um nome novo se eu confirmar que é um projeto novo.
+- O nome do projeto nunca aparece nos relatos.
+- Nunca pergunte o nome do projeto.
+- Não inclua o campo `projeto` no cabeçalho nem mencione o projeto no
+  texto da nota.
+- Não deduza o projeto pelo nome da pasta, pelo código ou por bugs
+  anteriores.
 
 ## Vocabulário controlado (regra mais importante)
 Antes de criar qualquer conceito, liste `conceitos/` e reutilize o

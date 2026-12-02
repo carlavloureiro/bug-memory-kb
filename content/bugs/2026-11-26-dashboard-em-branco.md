@@ -1,7 +1,6 @@
 ---
 titulo: Dashboard em branco por timing de montagem em micro-frontends
 data: 2026-11-26
-projeto:
 area: react
 stack:
   - react
