@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import styled, { css, keyframes } from 'styled-components';
 
 const fadeInCallout = keyframes`
@@ -145,10 +144,6 @@ const sharedButtonStyles = css`
     transform: translateY(2px);
     box-shadow: 0 1px 0 #111111;
   }
-`;
-
-export const ActionLink = styled(Link)`
-  ${sharedButtonStyles}
 `;
 
 export const ActionButton = styled.button`

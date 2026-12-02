@@ -1,11 +1,10 @@
 import styled from 'styled-components';
-import { Link } from 'react-router-dom';
 
-export const PageContainer = styled.main`
+export const PageContainer = styled.section`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 1.5rem;
+  padding: 3rem 1.5rem;
   max-width: 1500px;
   margin: 0 auto;
   box-sizing: border-box;
@@ -20,23 +19,10 @@ export const Header = styled.header`
   gap: 1rem;
 `;
 
-export const HeaderTitle = styled.h1`
+export const HeaderTitle = styled.h2`
   font-size: 1.75rem;
   color: ${({ theme }) => theme.colors.accent};
   margin: 0;
-`;
-
-export const BackLink = styled(Link)`
-  color: ${({ theme }) => theme.colors.accent};
-  text-decoration: none;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-
-  &:hover {
-    text-decoration: underline;
-  }
 `;
 
 export const MainContent = styled.div`

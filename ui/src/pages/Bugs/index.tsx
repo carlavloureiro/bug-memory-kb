@@ -1,15 +1,19 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { forwardRef, useState, useEffect, useMemo, useRef } from 'react';
 import type { GraphNode } from '../../types/graph';
 // import { GraphView } from '../../components/GraphView';
 import { MarkdownView } from '../../components/MarkdownView';
 import { loadNotes } from '../../data/loadNotes';
 import * as S from './styles';
 
-export function GraphPage() {
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const data = useMemo(() => loadNotes(), []);
+interface GraphPageProps {
+  id?: string;
+}
+
+export const BugPage = forwardRef<HTMLElement, GraphPageProps>(
+  function BugPage({ id }, ref) {
+    const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const data = useMemo(() => loadNotes(), []);
 
   // Ao trocar de nota, a rolagem do painel lateral volta ao topo
   useEffect(() => {
@@ -63,8 +67,6 @@ export function GraphPage() {
     );
   }, [selectedNode]);
 
-  const location = useLocation();
-
   // Agrupamento para a lista acessível
   const bugs = useMemo(() => {
     return data?.nodes.filter((n) => n.type === 'bug') || [];
@@ -75,12 +77,9 @@ export function GraphPage() {
   }, [data]);
 
   return (
-    <S.PageContainer>
+    <S.PageContainer ref={ref} id={id} aria-labelledby="bugs-section-title">
       <S.Header>
-        <S.HeaderTitle>Grafo de Conhecimento</S.HeaderTitle>
-        {location.pathname !== '/' && (
-          <S.BackLink to="/">← Início</S.BackLink>
-        )}
+        <S.HeaderTitle id="bugs-section-title">Grafo de Conhecimento</S.HeaderTitle>
       </S.Header>
 
       {data.nodes.length === 0 && (
@@ -242,4 +241,4 @@ export function GraphPage() {
       )}
     </S.PageContainer>
   );
-}
+});

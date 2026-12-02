@@ -164,7 +164,11 @@ const TECH_ITEMS: TechItem[] = [
   { id: 'vite', label: 'Vite', Icon: ViteIcon },
 ];
 
-export function HeroSection() {
+interface HeroSectionProps {
+  onExploreClick?: () => void;
+}
+
+export function HeroSection({ onExploreClick }: HeroSectionProps) {
   return (
     <S.HeroContainer>
       <S.HeroInner>
@@ -194,7 +198,9 @@ export function HeroSection() {
           </S.TechList>
 
           <S.Actions>
-            <S.ActionLink to="/grafo">Explorar Bugs</S.ActionLink>
+            <S.ActionButton type="button" onClick={onExploreClick}>
+              Explorar Bugs
+            </S.ActionButton>
             <S.ActionButton type="button">Pesquisar</S.ActionButton>
           </S.Actions>
         </S.ContentColumn>
