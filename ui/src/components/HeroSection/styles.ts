@@ -79,6 +79,7 @@ export const Description = styled.p`
 export const TechList = styled.div`
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.65rem;
   margin-bottom: 2rem;
   color: #111111;
@@ -98,9 +99,10 @@ export const TechSeparator = styled.span`
   border-radius: 50%;
   background-color: #111111;
   display: inline-block;
+  flex-shrink: 0;
 `;
 
-export const ReactIconWrapper = styled.span`
+export const TechIconWrapper = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
