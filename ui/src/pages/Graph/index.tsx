@@ -1,51 +1,15 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import type { GraphData, GraphNode } from '../../types/graph';
-import { GraphView } from '../../components/GraphView';
+import type { GraphNode } from '../../types/graph';
+// import { GraphView } from '../../components/GraphView';
 import { MarkdownView } from '../../components/MarkdownView';
+import { loadNotes } from '../../data/loadNotes';
 import * as S from './styles';
 
 export function GraphPage() {
-  const [data, setData] = useState<GraphData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-
-  const baseUrl = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  const dataUrl = `${baseUrl}data/graph.json`;
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-
-    fetch(dataUrl)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`Falha ao carregar grafo: ${res.status} ${res.statusText}`);
-        }
-        return res.json();
-      })
-      .then((jsonData: GraphData) => {
-        if (!cancelled) {
-          setData(jsonData);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Erro ao carregar os dados');
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [dataUrl]);
+  const data = useMemo(() => loadNotes(), []);
 
   // Ao trocar de nota, a rolagem do painel lateral volta ao topo
   useEffect(() => {
@@ -119,36 +83,59 @@ export function GraphPage() {
         )}
       </S.Header>
 
-      {loading && (
+      {data.nodes.length === 0 && (
         <S.StateContainer>
-          <S.StateMessage>Carregando grafo...</S.StateMessage>
+          <S.StateMessage>Nenhuma nota encontrada.</S.StateMessage>
         </S.StateContainer>
       )}
 
-      {error && !loading && (
-        <S.StateContainer>
-          <S.StateMessage $isError>Erro ao carregar o grafo: {error}</S.StateMessage>
-        </S.StateContainer>
-      )}
+      {data.nodes.length > 0 && (
+        <S.MainContent>
+          {/* Grafo oculto por enquanto.
+          <S.GraphArea>
+            <GraphView
+              data={data}
+              selectedNodeId={selectedNodeId}
+              onSelectNode={setSelectedNodeId}
+            />
+          </S.GraphArea>
+          */}
 
-      {!loading && !error && (!data || data.nodes.length === 0) && (
-        <S.StateContainer>
-          <S.StateMessage>Nenhuma nota encontrada no grafo.</S.StateMessage>
-        </S.StateContainer>
-      )}
+          <S.ListSection>
+            <S.ListGroup>
+              <S.ListGroupTitle>Bugs ({bugs.length})</S.ListGroupTitle>
+              <S.TextList>
+                {bugs.map((bug) => (
+                  <S.TextListItem key={bug.id}>
+                    <S.TextLinkButton
+                      type="button"
+                      onClick={() => setSelectedNodeId(bug.id)}
+                    >
+                      {bug.title}
+                    </S.TextLinkButton>
+                  </S.TextListItem>
+                ))}
+              </S.TextList>
+            </S.ListGroup>
 
-      {!loading && !error && data && data.nodes.length > 0 && (
-        <>
-          <S.MainContent>
-            <S.GraphArea>
-              <GraphView
-                data={data}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={setSelectedNodeId}
-              />
-            </S.GraphArea>
+            <S.ListGroup>
+              <S.ListGroupTitle>Conceitos ({conceitos.length})</S.ListGroupTitle>
+              <S.TextList>
+                {conceitos.map((conceito) => (
+                  <S.TextListItem key={conceito.id}>
+                    <S.TextLinkButton
+                      type="button"
+                      onClick={() => setSelectedNodeId(conceito.id)}
+                    >
+                      {conceito.title}
+                    </S.TextLinkButton>
+                  </S.TextListItem>
+                ))}
+              </S.TextList>
+            </S.ListGroup>
+          </S.ListSection>
 
-            {selectedNode && (
+          {selectedNode && (
               <S.SidePanel
                 ref={panelRef}
                 role="region"
@@ -251,45 +238,7 @@ export function GraphPage() {
                 </S.ConnectedSection>
               </S.SidePanel>
             )}
-          </S.MainContent>
-
-          <S.AccessibleDetails>
-            <S.AccessibleSummary>Ver como lista</S.AccessibleSummary>
-            <S.ListSection>
-              <S.ListGroup>
-                <S.ListGroupTitle>Bugs ({bugs.length})</S.ListGroupTitle>
-                <S.TextList>
-                  {bugs.map((bug) => (
-                    <S.TextListItem key={bug.id}>
-                      <S.TextLinkButton
-                        type="button"
-                        onClick={() => setSelectedNodeId(bug.id)}
-                      >
-                        {bug.title}
-                      </S.TextLinkButton>
-                    </S.TextListItem>
-                  ))}
-                </S.TextList>
-              </S.ListGroup>
-
-              <S.ListGroup>
-                <S.ListGroupTitle>Conceitos ({conceitos.length})</S.ListGroupTitle>
-                <S.TextList>
-                  {conceitos.map((conceito) => (
-                    <S.TextListItem key={conceito.id}>
-                      <S.TextLinkButton
-                        type="button"
-                        onClick={() => setSelectedNodeId(conceito.id)}
-                      >
-                        {conceito.title}
-                      </S.TextLinkButton>
-                    </S.TextListItem>
-                  ))}
-                </S.TextList>
-              </S.ListGroup>
-            </S.ListSection>
-          </S.AccessibleDetails>
-        </>
+        </S.MainContent>
       )}
     </S.PageContainer>
   );

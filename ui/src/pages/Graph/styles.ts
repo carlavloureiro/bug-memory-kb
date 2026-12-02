@@ -255,7 +255,9 @@ export const AccessibleSummary = styled.summary`
 `;
 
 export const ListSection = styled.div`
-  margin-top: 1rem;
+  flex: 1;
+  min-width: 0;
+  align-self: start;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1.5rem;
