@@ -4,12 +4,31 @@ Este repositório é minha biblioteca pessoal de bugs resolvidos.
 Notas em Markdown, navegadas pelo Obsidian.
 Este projeto será publicado, então tudo que for escrito aqui é público.
 
+O sistema de agentes transforma experiência de trabalho em conhecimento
+público, sem vazar dados privados. Quem lê é um estudante ou um
+desenvolvedor júnior. A pessoa quer ver um conceito de programação, ou
+um recurso específico, aplicado num problema real. A pergunta que o
+relato precisa responder é: onde isso se usa, e como reconhecer, dentro
+de um contexto, a hora certa de aplicar.
+
 ## Regras gerais
 - Idioma: português. Termos técnicos ficam em inglês (ex.: stacking context).
 - Nomes de arquivo em kebab-case, sem acentos.
 - Bugs ficam em `bugs/`, nomeados `AAAA-MM-DD-slug-curto.md`.
 - Conceitos ficam em `conceitos/`, nomeados pelo termo (ex.: `stacking-context.md`).
 - Links usam o formato `[[nome-do-arquivo]]`.
+
+## Tom do relato (regra obrigatória)
+- Escreva para quem nunca viu o sistema. Não use o nome de uma tela,
+  de um fluxo ou o jargão interno como se o leitor já soubesse o que é.
+- Na primeira menção, descreva a cena em linguagem comum: o que a
+  pessoa vê na tela e o que ela tenta fazer. Se um termo do domínio
+  ainda ajudar, explique o que ele é antes de usá-lo de novo.
+- Mantenha o caso real. Não transforme o relato num tutorial genérico
+  nem invente um cenário diferente do que aconteceu.
+- Deixe visível o momento em que o conceito entra. No Contexto, a tela
+  como a pessoa a vê. Na Causa raiz e em Como evitar, o ponto da
+  interface em que aquele recurso era a ferramenta certa.
 
 ## Privacidade e código (regra obrigatória)
 - Nunca registre código real do projeto ou da empresa, mesmo que eu
