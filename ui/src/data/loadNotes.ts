@@ -98,6 +98,22 @@ function toMarkdownWikiLinks(body: string): string {
   });
 }
 
+function extractSection(markdown: string, heading: string): string | undefined {
+  const lines = markdown.split(/\r?\n/);
+  const target = `## ${heading}`.toLowerCase();
+  const startIdx = lines.findIndex((line) => line.trim().toLowerCase() === target);
+  if (startIdx === -1) return undefined;
+
+  const sectionLines: string[] = [];
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    if (/^##\s+/.test(lines[i])) break;
+    sectionLines.push(lines[i]);
+  }
+
+  const content = sectionLines.join('\n').trim();
+  return content || undefined;
+}
+
 function toNode(
   filePath: string,
   raw: string,
@@ -105,7 +121,9 @@ function toNode(
 ): { node: GraphNode; targets: string[] } {
   const { data, body } = parseFrontmatter(raw);
   const id = idFromPath(filePath);
-  const conceitos = asStringList(data.conceitos);
+  const rawConceitos = asStringList(data.conceitos);
+  const conceitos = rawConceitos?.map(wikiTarget).filter(Boolean);
+  const formattedBody = toMarkdownWikiLinks(body);
 
   return {
     node: {
@@ -113,14 +131,16 @@ function toNode(
       title: type === 'bug' ? (asString(data.titulo) ?? id) : id,
       type,
       degree: 0,
-      body: toMarkdownWikiLinks(body),
+      body: formattedBody,
+      symptom: type === 'bug' ? extractSection(formattedBody, 'Sintoma') : undefined,
+      conceitos: conceitos && conceitos.length > 0 ? conceitos : undefined,
       date: asString(data.data),
       projeto: asString(data.projeto),
       area: asString(data.area),
       stack: asStringList(data.stack),
       tags: asStringList(data.tags),
     },
-    targets: wikiTargets(body, conceitos),
+    targets: wikiTargets(body, rawConceitos),
   };
 }
 

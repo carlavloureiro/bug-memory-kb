@@ -1,5 +1,5 @@
 ---
-titulo: Tela branca ao apagar o nome do hospital já selecionado
+titulo: Tela branca ao limpar campo no formulário
 data: 2026-12-02
 area: react
 stack:
