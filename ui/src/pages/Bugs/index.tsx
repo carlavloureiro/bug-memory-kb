@@ -1,14 +1,31 @@
-import { forwardRef, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import type { GraphNode } from '../../types/graph';
 import { MarkdownView } from '../../components/MarkdownView';
 import { loadNotes } from '../../data/loadNotes';
+import { SEARCH_CONFIG, type EmbeddingsIndex } from '../../search/config';
+import { buildIndexableText, formatModelInput } from '../../search/preprocessing';
+import {
+  getRelevanceBand,
+  rankLexicalDocuments,
+  rankSemanticVectors,
+} from '../../search/similarity';
+import type { SearchDeps, SearchResultItem } from '../../search/types';
+import {
+  createWorkerEmbeddingClient,
+  fetchEmbeddingsIndex,
+} from '../../search/workerClient';
 import * as S from './styles';
 
 type ActiveTab = 'bugs' | 'conceitos';
+type ModelStatus = 'idle' | 'loading' | 'ready' | 'fallback';
 
 interface BugPageProps {
   id?: string;
+  searchOpen?: boolean;
+  searchTrigger?: number;
+  onCloseSearch?: () => void;
+  searchDeps?: SearchDeps;
 }
 
 interface NoteDetailsContentProps {
@@ -210,12 +227,43 @@ const FOLDER_TABS: { id: ActiveTab; label: string }[] = [
 ];
 
 export const BugPage = forwardRef<HTMLElement, BugPageProps>(
-  function BugPage({ id }, ref) {
+  function BugPage(
+    { id, searchOpen = false, searchTrigger = 0, onCloseSearch, searchDeps },
+    ref,
+  ) {
     const [activeTab, setActiveTab] = useState<ActiveTab>('bugs');
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+    const [modelStatus, setModelStatus] = useState<ModelStatus>('idle');
+    const [loadProgress, setLoadProgress] = useState<number | null>(null);
+    const [queryText, setQueryText] = useState('');
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+    const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
     const panelRef = useRef<HTMLDivElement>(null);
     const modalRef = useRef<HTMLDivElement>(null);
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const indexRef = useRef<EmbeddingsIndex | null>(null);
+    const isMountedRef = useRef(true);
+    const loadStartedRef = useRef(false);
+    const defaultClientRef = useRef<ReturnType<typeof createWorkerEmbeddingClient> | null>(
+      null,
+    );
+    const getEmbeddingClient = () => {
+      if (searchDeps?.embeddingClient) return searchDeps.embeddingClient;
+      if (!defaultClientRef.current) {
+        defaultClientRef.current = createWorkerEmbeddingClient();
+      }
+      return defaultClientRef.current;
+    };
+    const loadIndexFn = searchDeps?.loadEmbeddingsIndex ?? fetchEmbeddingsIndex;
     const data = useMemo(() => loadNotes(), []);
+
+    useEffect(() => {
+      isMountedRef.current = true;
+      return () => {
+        isMountedRef.current = false;
+      };
+    }, []);
 
     useEffect(() => {
       if (panelRef.current) {
@@ -275,6 +323,21 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
       [data]
     );
 
+    const bugsById = useMemo(
+      () => new Map(bugs.map((bug) => [bug.id, bug])),
+      [bugs]
+    );
+
+    const lexicalDocs = useMemo(
+      () =>
+        bugs.map((bug) => ({
+          id: bug.id,
+          text: buildIndexableText(bug.title, bug.symptom),
+          tags: [...(bug.tags ?? []), ...(bug.stack ?? [])],
+        })),
+      [bugs]
+    );
+
     const conceitos = useMemo(
       () => data.nodes.filter((n) => n.type === 'conceito'),
       [data]
@@ -284,6 +347,50 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
       () => new Set(data.nodes.map((n) => n.id)),
       [data]
     );
+
+    useEffect(() => {
+      if (!searchOpen && searchTrigger === 0) return;
+
+      setActiveTab('bugs');
+      if (loadStartedRef.current) return;
+      loadStartedRef.current = true;
+
+      setModelStatus('loading');
+      setLoadProgress(null);
+
+      Promise.all([
+        loadIndexFn(),
+        getEmbeddingClient().load((progress) => {
+          if (isMountedRef.current) {
+            setLoadProgress(progress);
+          }
+        }),
+      ])
+        .then(([loadedIndex]) => {
+          if (!isMountedRef.current) return;
+          const isCompatible =
+            loadedIndex.model === SEARCH_CONFIG.model &&
+            loadedIndex.preprocessingVersion === SEARCH_CONFIG.preprocessingVersion &&
+            Boolean(loadedIndex.prefixes);
+          if (!isCompatible) {
+            setModelStatus('fallback');
+            return;
+          }
+          indexRef.current = loadedIndex;
+          setModelStatus('ready');
+        })
+        .catch(() => {
+          if (isMountedRef.current) {
+            setModelStatus('fallback');
+          }
+        });
+    }, [searchOpen, searchTrigger, searchDeps?.embeddingClient, loadIndexFn]);
+
+    useEffect(() => {
+      if (searchOpen && (modelStatus === 'ready' || modelStatus === 'fallback')) {
+        searchInputRef.current?.focus();
+      }
+    }, [searchOpen, modelStatus, searchTrigger]);
 
     const handleTabChange = (tab: ActiveTab) => {
       setActiveTab(tab);
@@ -295,6 +402,79 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
         setSelectedNodeId(noteId);
       }
     };
+
+    const handleClearOrCloseSearch = () => {
+      setQueryText('');
+      setHasSearched(false);
+      setSearchResults([]);
+      onCloseSearch?.();
+    };
+
+    const handleSearchSubmit = async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const trimmed = queryText.trim();
+      if (!trimmed || modelStatus === 'loading' || modelStatus === 'idle') {
+        return;
+      }
+
+      setIsSearching(true);
+      try {
+        if (modelStatus === 'ready' && indexRef.current) {
+          const index = indexRef.current;
+          const formatted = formatModelInput(trimmed, 'query', index.prefixes);
+          const queryVector = await getEmbeddingClient().embedQuery(formatted);
+          const matches = rankSemanticVectors(
+            queryVector,
+            index.items,
+            SEARCH_CONFIG.similarityThreshold,
+            5,
+          );
+          setSearchResults(
+            matches.map((match) => ({
+              id: match.id,
+              relevance: getRelevanceBand(match.score, 'semantic'),
+              mode: 'semantic',
+            })),
+          );
+          setHasSearched(true);
+          return;
+        }
+      } catch {
+        setModelStatus('fallback');
+      } finally {
+        setIsSearching(false);
+      }
+
+      const lexicalMatches = rankLexicalDocuments(
+        trimmed,
+        lexicalDocs,
+        5,
+        SEARCH_CONFIG.lexicalThreshold,
+      );
+      setSearchResults(
+        lexicalMatches.map((match) => ({
+          id: match.id,
+          relevance: getRelevanceBand(match.score, 'lexical'),
+          mode: 'lexical',
+        })),
+      );
+      setHasSearched(true);
+    };
+
+    const isSearchLocked =
+      modelStatus === 'idle' || modelStatus === 'loading' || isSearching;
+    const displayedBugs =
+      searchOpen && hasSearched
+        ? searchResults
+            .map((result) => {
+              const bug = bugsById.get(result.id);
+              return bug ? { bug, relevance: result.relevance } : null;
+            })
+            .filter(
+              (entry): entry is { bug: GraphNode; relevance: SearchResultItem['relevance'] } =>
+                Boolean(entry),
+            )
+        : bugs.map((bug) => ({ bug, relevance: undefined }));
 
     return (
       <S.PageContainer ref={ref} id={id} aria-label="Listagem de bugs e conceitos">
@@ -338,8 +518,57 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
 
           {data.nodes.length > 0 && activeTab === 'bugs' && (
             <div role="tabpanel" aria-label="Bugs">
+              {searchOpen && (
+                <S.SearchSection aria-label="Busca semântica de bugs">
+                  <S.SearchHeader>
+                    <S.SearchTitle>Descreva o problema com suas palavras</S.SearchTitle>
+                    <S.SearchCloseButton
+                      type="button"
+                      onClick={handleClearOrCloseSearch}
+                    >
+                      Limpar busca
+                    </S.SearchCloseButton>
+                  </S.SearchHeader>
+
+                  <S.SearchForm onSubmit={handleSearchSubmit}>
+                    <S.SearchInput
+                      ref={searchInputRef}
+                      type="search"
+                      value={queryText}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setQueryText(value);
+                        if (value.trim() === '' && hasSearched) {
+                          setHasSearched(false);
+                          setSearchResults([]);
+                        }
+                      }}
+                      placeholder="Ex.: minha tela fica branca quando clico em voltar"
+                      aria-label="Descreva o problema"
+                      disabled={isSearchLocked}
+                    />
+                    <S.SearchSubmitButton type="submit" disabled={isSearchLocked}>
+                      Buscar
+                    </S.SearchSubmitButton>
+                  </S.SearchForm>
+
+                  <S.SearchStatus aria-live="polite">
+                    {modelStatus === 'loading' &&
+                      (loadProgress !== null
+                        ? `Carregando modelo de busca... ${loadProgress}%`
+                        : 'Carregando modelo de busca...')}
+                    {modelStatus === 'fallback' &&
+                      'Busca semântica indisponível neste momento; usando busca por palavras-chave.'}
+                  </S.SearchStatus>
+
+                  {hasSearched && displayedBugs.length === 0 && (
+                    <S.SearchEmpty>Nenhum bug parecido encontrado</S.SearchEmpty>
+                  )}
+                </S.SearchSection>
+              )}
+
               <S.BugsList>
-                {bugs.map((bug, index) => {
+                {displayedBugs.map(({ bug, relevance }, index) => {
                   const isDark = index % 2 === 1;
                   return (
                     <S.BugRow
@@ -350,6 +579,9 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
                       <S.BugNumber>{formatRowNumber(index)}</S.BugNumber>
 
                       <S.BugInfoColumn>
+                        {relevance && (
+                          <S.RelevanceBadge>{relevance}</S.RelevanceBadge>
+                        )}
                         <S.BugTitleButton
                           type="button"
                           onClick={(e) => {

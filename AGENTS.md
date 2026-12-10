@@ -87,3 +87,17 @@ conceitos: []
 ## Por que funciona
 ## Como evitar
 ## Relacionados
+
+## Agent skills
+
+### Índice de busca semântica
+
+Após salvar, editar ou remover uma nota de bug em `content/bugs/`, execute `npm run embeddings:generate` dentro de `ui/` para atualizar `ui/public/data/embeddings.json` de forma incremental e inclua o arquivo atualizado no commit/PR. Para validar sincronia antes de abrir PR, execute `npm run embeddings:check` em `ui/`.
+
+### Issue tracker
+
+Issues and specs are tracked as local markdown files under `.scratch/`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.

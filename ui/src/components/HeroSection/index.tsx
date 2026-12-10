@@ -166,9 +166,10 @@ const TECH_ITEMS: TechItem[] = [
 
 interface HeroSectionProps {
   onExploreClick?: () => void;
+  onSearchClick?: () => void;
 }
 
-export function HeroSection({ onExploreClick }: HeroSectionProps) {
+export function HeroSection({ onExploreClick, onSearchClick }: HeroSectionProps) {
   return (
     <S.HeroContainer>
       <S.HeroInner>
@@ -201,7 +202,9 @@ export function HeroSection({ onExploreClick }: HeroSectionProps) {
             <S.ActionButton type="button" onClick={onExploreClick}>
               Explorar Bugs
             </S.ActionButton>
-            <S.ActionButton type="button">Pesquisar</S.ActionButton>
+            <S.ActionButton type="button" onClick={onSearchClick}>
+              Pesquisar
+            </S.ActionButton>
           </S.Actions>
         </S.ContentColumn>
 

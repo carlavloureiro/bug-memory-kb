@@ -1,0 +1,54 @@
+[
+  {
+    "query": "minha tela fica toda branca quando clico em voltar no navegador",
+    "expectedId": "2026-11-26-dashboard-em-branco"
+  },
+  {
+    "query": "a pagina principal some do nada sem erro no console e so volta com f5",
+    "expectedId": "2026-11-26-dashboard-em-branco"
+  },
+  {
+    "query": "painel nao carrega quando uso o historico do browser",
+    "expectedId": "2026-11-26-dashboard-em-branco"
+  },
+  {
+    "query": "quando apago uma letra de um campo ja preenchido a pagina inteira fica branca",
+    "expectedId": "2026-12-02-campo-hospital-tela-branca"
+  },
+  {
+    "query": "apertei backspace num input do formulario e a tela quebrou inteira",
+    "expectedId": "2026-12-02-campo-hospital-tela-branca"
+  },
+  {
+    "query": "tela branca depois de apagar texto no campo de selecao",
+    "expectedId": "2026-12-02-campo-hospital-tela-branca"
+  },
+  {
+    "query": "mudei o botao de ativo pra inativo, cliquei em salvar, deu sucesso mas nao gravou",
+    "expectedId": "2026-12-03-status-usuario-sobrescrito-ao-salvar"
+  },
+  {
+    "query": "editei o cadastro e salvei, os outros campos mudaram mas o status voltou pro antigo",
+    "expectedId": "2026-12-03-status-usuario-sobrescrito-ao-salvar"
+  },
+  {
+    "query": "como centralizar uma div na tela com css",
+    "expectedId": null
+  },
+  {
+    "query": "receita de bolo de cenoura com cobertura de chocolate",
+    "expectedId": null
+  },
+  {
+    "query": "erro de cors quando chamo a api no backend python",
+    "expectedId": null
+  },
+  {
+    "query": "o botao esta com a cor errada no modo escuro",
+    "expectedId": null
+  },
+  {
+    "query": "como instalar o node no windows",
+    "expectedId": null
+  }
+]

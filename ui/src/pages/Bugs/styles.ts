@@ -532,3 +532,114 @@ export const StateMessage = styled.p`
   color: #111111;
   margin: 0;
 `;
+
+export const SearchSection = styled.section`
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  border: 1.5px solid #1B1B19;
+  background-color: #FAF8F4;
+`;
+
+export const SearchHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+`;
+
+export const SearchTitle = styled.h2`
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1B1B19;
+`;
+
+export const SearchCloseButton = styled.button`
+  background: none;
+  border: 1px solid #1B1B19;
+  padding: 0.35rem 0.75rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  color: #1B1B19;
+  cursor: pointer;
+
+  &:hover {
+    background-color: #1B1B19;
+    color: #F0EDDC;
+  }
+`;
+
+export const SearchForm = styled.form`
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+  }
+`;
+
+export const SearchInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid #1B1B19;
+  background-color: #FFFFFF;
+  color: #111111;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9375rem;
+
+  &:disabled {
+    background-color: #EAE6D1;
+    color: #57554B;
+    cursor: not-allowed;
+  }
+`;
+
+export const SearchSubmitButton = styled.button`
+  padding: 0.75rem 1.5rem;
+  border: 1.5px solid #1B1B19;
+  background-color: #1B1B19;
+  color: #F0EDDC;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+export const SearchStatus = styled.p`
+  margin: 0.75rem 0 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem;
+  color: #57554B;
+`;
+
+export const SearchEmpty = styled.div`
+  margin-top: 1.25rem;
+  padding: 1.5rem;
+  border: 1px dashed #1B1B19;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9375rem;
+  color: #1B1B19;
+`;
+
+export const RelevanceBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid currentColor;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  width: fit-content;
+  margin-bottom: 0.5rem;
+`;
