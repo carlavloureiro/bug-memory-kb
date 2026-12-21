@@ -174,13 +174,10 @@ export function HeroSection({ onExploreClick, onSearchClick }: HeroSectionProps)
     <S.HeroContainer>
       <S.HeroInner>
         <S.ContentColumn>
-          <S.Title>DIÁRIO DE BUGS</S.Title>
+          <S.Title>BUGPEDIA</S.Title>
           <S.Subtitle>EXPLORE BUGS REAIS E VEJA OS CONCEITOS EM AÇÃO</S.Subtitle>
           <S.Description>
-            Todo bug tem uma lição. Aqui estão as minhas. O que aprendi quebrando (e
-            consertando) coisas. Explore cenários reais de bugs que aconteceram e veja
-            como conceitos de React, TypeScript, React Native, CSS e outras
-            tecnologias de front-end aparecem na prática.
+            O que aprendi quebrando (e consertando) coisas, para você aplicar nos seus projetos. Explore bugs reais, clique nos conceitos destacados e entenda como React, TypeScript, React Native, CSS e outras tecnologias de front-end ajudam a resolvê-los.
           </S.Description>
 
           <S.TechList aria-label="Tecnologias abordadas">

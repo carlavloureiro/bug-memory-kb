@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 export const PageContainer = styled.section`
   display: flex;
@@ -13,17 +13,22 @@ export const PageContainer = styled.section`
 
 export const FolderTabsBar = styled.div`
   width: 100%;
-  border-bottom: 1.5px solid #1B1B19;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 2.2vw, 2.25rem);
+  box-sizing: border-box;
 `;
 
 export const FolderTabsInner = styled.div`
   width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 clamp(1rem, 2.2vw, 2.25rem);
   display: flex;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: 2rem;
+  border-bottom: 1px solid #8E8A7B;
+
+  @media (max-width: 640px) {
+    gap: 1.5rem;
+  }
 `;
 
 export const FolderTabButton = styled.button<{ $active: boolean }>`
@@ -31,20 +36,22 @@ export const FolderTabButton = styled.button<{ $active: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 148px;
-  height: 44px;
-  padding: 0.5rem 2rem 0.35rem;
-  margin-bottom: -1.5px;
+  padding: 0.25rem 0.35rem 0.65rem;
+  margin-bottom: -1px;
   border: none;
+  border-bottom: 3px solid ${({ $active }) => ($active ? '#1B1B19' : 'transparent')};
   background: transparent;
-  color: ${({ $active }) => ($active ? '#F0EDDC' : '#1B1B19')};
+  color: ${({ $active }) => ($active ? '#1B1B19' : '#57554B')};
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.9375rem;
-  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  font-weight: ${({ $active }) => ($active ? 600 : 400)};
   letter-spacing: 0.01em;
   cursor: pointer;
-  z-index: ${({ $active }) => ($active ? 2 : 1)};
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    color: #1B1B19;
+  }
 
   &:focus-visible {
     outline: 2px solid #1B1B19;
@@ -52,37 +59,21 @@ export const FolderTabButton = styled.button<{ $active: boolean }>`
   }
 
   @media (max-width: 640px) {
-    min-width: 120px;
-    padding: 0.5rem 1.25rem 0.35rem;
     font-size: 0.875rem;
-  }
-`;
-
-export const FolderTabShape = styled.svg<{ $active: boolean }>`
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-
-  path {
-    fill: ${({ $active }) => ($active ? '#1B1B19' : '#F0EDDC')};
-    stroke: #1B1B19;
-    stroke-width: 1.35;
-    transition: fill 0.15s ease;
+    padding: 0.25rem 0.25rem 0.6rem;
   }
 `;
 
 export const FolderTabLabel = styled.span`
   position: relative;
-  z-index: 1;
 `;
 
 export const SectionContent = styled.div`
   width: 100%;
   max-width: 1680px;
   margin: 0 auto;
-  padding: 2rem clamp(1rem, 2.2vw, 2.25rem) 0;
+  padding: 1.5rem clamp(1rem, 2.2vw, 2.25rem) 0;
+  box-sizing: border-box;
 `;
 
 export const BugsList = styled.div`
@@ -598,7 +589,18 @@ export const SearchInput = styled.input`
   }
 `;
 
+const spin = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
 export const SearchSubmitButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 120px;
   padding: 0.75rem 1.5rem;
   border: 1.5px solid #1B1B19;
   background-color: #1B1B19;
@@ -609,8 +611,21 @@ export const SearchSubmitButton = styled.button`
   cursor: pointer;
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.7;
     cursor: not-allowed;
+  }
+`;
+
+export const Spinner = styled.span`
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: ${spin} 0.75s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1.5s;
   }
 `;
 

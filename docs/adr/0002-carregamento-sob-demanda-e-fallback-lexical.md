@@ -1,6 +1,6 @@
-# ADR-0002: Carregamento sob demanda com input bloqueado e fallback lexical
+# ADR-0002: Barra de busca sempre visível, carregamento por intenção e fallback lexical
 
-**Status:** Aceito  
+**Status:** Aceito (atualizado em 2026-12-21)  
 **Data:** 2026-12-09
 
 ## Contexto
@@ -11,12 +11,12 @@ Baixar ~118 MB no carregamento inicial da página prejudicaria todos os visitant
 
 ## Decisão
 
-1. **Carregamento sob demanda (*lazy*):** o modelo só começa a ser baixado quando a pessoa clica no botão **Pesquisar**, rodando em Web Worker (para não travar a interface) e utilizando o cache persistente do navegador nas buscas seguintes.
-2. **Input bloqueado durante o carregamento:** enquanto o modelo está sendo baixado/inicializado, o campo de busca permanece bloqueado exibindo aviso/progresso de carregamento.
-3. **Fallback lexical automático em caso de falha:** se o download ou a inicialização do modelo falhar, a busca alterna automaticamente para um **fallback lexical** sobre o **texto indexável** dos bugs, desbloqueando a pesquisa sem deixar o usuário sem resposta.
+1. **Barra sempre visível com carregamento por intenção:** o campo de busca fica sempre visível na aba de **Bugs**, mas o modelo só começa a ser baixado no primeiro sinal de intenção de busca (`onFocus` ou `onChange` do campo, clique no botão **Pesquisar** do Hero ou envio do formulário), rodando em Web Worker (para não travar a interface) e utilizando o cache persistente do navegador nas buscas seguintes.
+2. **Input habilitado durante o carregamento, spinner ao buscar e aviso tardio:** o campo permanece livre para digitar enquanto o modelo baixa/inicializa em silêncio (nenhuma mensagem técnica aparece antes do clique). Como a busca executa apenas no envio (`onSubmit`), não há troca de resultados no meio da digitação. Após clicar em **Buscar**, um spinner de carregamento é exibido no botão; somente se a busca continuar aguardando o carregamento inicial por mais de 2,5 segundos é exibida uma mensagem discreta sem jargão técnico (`"Preparando a busca semântica pela primeira vez — isso leva só alguns segundos."`).
+3. **Fallback lexical automático em caso de falha:** se o download ou a inicialização do modelo falhar, a busca alterna automaticamente para um **fallback lexical** sobre o **texto indexável** dos bugs, mantendo a pesquisa funcional sem deixar o usuário sem resposta.
 
 ## Consequências
 
 - Visitantes que apenas navegam pela **listagem de bugs** não pagam custo de rede nem memória do modelo.
-- Na primeira busca, há uma espera explícita pelo download inicial; em contrapartida, o resultado não muda de repente no meio da digitação.
+- Quem pretende pesquisar pode começar a digitar imediatamente enquanto o modelo carrega em segundo plano; ao enviar antes do término, acompanha o spinner até a resposta.
 - O **fallback lexical** garante degradação graciosa em dispositivos ou redes limitadas.

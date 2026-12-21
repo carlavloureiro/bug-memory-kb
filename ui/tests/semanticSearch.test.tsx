@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -56,9 +56,9 @@ function renderHomePage(searchDeps: {
   );
 }
 
-describe('semantic search UI seam', () => {
-  it('loads model on demand only after clicking Pesquisar, locks input during download, and unlocks when ready', async () => {
-    const user = userEvent.setup();
+describe('semantic search UI seam', { timeout: 15000 }, () => {
+  it('keeps search bar always visible, loads model on search intent without locking input, and shows spinner after clicking Buscar', async () => {
+    const user = userEvent.setup({ delay: null });
     const scrollIntoViewMock = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoViewMock;
     Element.prototype.scrollTo = vi.fn();
@@ -68,10 +68,11 @@ describe('semantic search UI seam', () => {
       onProgress?.(42);
       return loadDeferred.promise;
     });
+    const embedQuery = vi.fn(async () => [1, 0, 0]);
 
     const client: EmbeddingClient = {
       load: loadSpy,
-      embedQuery: vi.fn(async () => [1, 0, 0]),
+      embedQuery,
     };
 
     render(
@@ -87,29 +88,176 @@ describe('semantic search UI seam', () => {
       </ThemeProvider>,
     );
 
+    // Search bar is visible on initial render, without starting model download
+    const input = screen.getByRole('searchbox');
+    const submit = screen.getByRole('button', { name: 'Buscar' });
+    expect(input).toBeInTheDocument();
+    expect(input).toBeEnabled();
+    expect(submit).toBeEnabled();
     expect(loadSpy).not.toHaveBeenCalled();
 
+    // Clicking Hero Pesquisar scrolls, focuses input, and starts loading silently
     await user.click(screen.getByRole('button', { name: 'Pesquisar' }));
 
     expect(scrollIntoViewMock).toHaveBeenCalled();
     expect(loadSpy).toHaveBeenCalledTimes(1);
+    expect(input).toHaveFocus();
+    expect(input).toBeEnabled();
+    expect(submit).toBeEnabled();
+    expect(screen.queryByText(/carregando/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/preparando a busca semântica/i),
+    ).not.toBeInTheDocument();
 
-    const input = screen.getByRole('searchbox');
-    const submit = screen.getByRole('button', { name: 'Buscar' });
-    expect(input).toBeDisabled();
-    expect(submit).toBeDisabled();
-    expect(screen.getByText(/carregando/i)).toBeInTheDocument();
+    // User can type and submit while model is still downloading
+    await user.type(input, 'tela branca');
+    await user.click(submit);
+
+    expect(screen.getByRole('status', { name: /buscando/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /buscando/i })).toBeDisabled();
+    expect(
+      screen.queryByText(/preparando a busca semântica/i),
+    ).not.toBeInTheDocument();
 
     loadDeferred.resolve();
 
     await waitFor(() => {
-      expect(input).toBeEnabled();
-      expect(submit).toBeEnabled();
+      expect(embedQuery).toHaveBeenCalledWith('query: tela branca');
+      expect(screen.queryByRole('status', { name: /buscando/i })).not.toBeInTheDocument();
     });
+    expect(screen.getByRole('button', { name: 'Buscar' })).toBeEnabled();
+  });
+
+  it('shows friendly first-time hint only if initial search stays loading after 2.5s', async () => {
+    vi.useFakeTimers();
+    try {
+      const loadDeferred = createDeferred<void>();
+      const embedQuery = vi.fn(async () => [1, 0, 0]);
+      const client: EmbeddingClient = {
+        load: vi.fn(async () => loadDeferred.promise),
+        embedQuery,
+      };
+
+      renderHomePage({
+        embeddingClient: client,
+        loadEmbeddingsIndex: async () => createFakeIndex(),
+      });
+
+      const input = screen.getByRole('searchbox');
+      const submit = screen.getByRole('button', { name: 'Buscar' });
+
+      // Focusing and typing stay silent even past 2.5s
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: 'tela branca' } });
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(screen.queryByText(/carregando/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(
+          'Preparando a busca semântica pela primeira vez — isso leva só alguns segundos.',
+        ),
+      ).not.toBeInTheDocument();
+
+      // Clicking Buscar shows spinner immediately, without hint yet
+      fireEvent.click(submit);
+      expect(screen.getByRole('status', { name: /buscando/i })).toBeInTheDocument();
+      await act(async () => {
+        vi.advanceTimersByTime(2499);
+      });
+      expect(
+        screen.queryByText(
+          'Preparando a busca semântica pela primeira vez — isso leva só alguns segundos.',
+        ),
+      ).not.toBeInTheDocument();
+
+      // After 2.5s still waiting on initial load, shows friendly hint
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(
+        screen.getByText(
+          'Preparando a busca semântica pela primeira vez — isso leva só alguns segundos.',
+        ),
+      ).toBeInTheDocument();
+
+      // Resolving hides both spinner and hint
+      await act(async () => {
+        loadDeferred.resolve();
+        await Promise.resolve();
+      });
+      expect(
+        screen.queryByText(
+          'Preparando a busca semântica pela primeira vez — isso leva só alguns segundos.',
+        ),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('triggers model load on input focus and onChange intent independently', async () => {
+    const focusLoadSpy = vi.fn(async () => {});
+    renderHomePage({
+      embeddingClient: {
+        load: focusLoadSpy,
+        embedQuery: vi.fn(async () => [1, 0, 0]),
+      },
+      loadEmbeddingsIndex: async () => createFakeIndex(),
+    });
+
+    const focusInput = screen.getByRole('searchbox');
+    expect(focusLoadSpy).not.toHaveBeenCalled();
+    fireEvent.focus(focusInput);
+    await waitFor(() => expect(focusLoadSpy).toHaveBeenCalledTimes(1));
+
+    cleanup();
+
+    const changeLoadSpy = vi.fn(async () => {});
+    renderHomePage({
+      embeddingClient: {
+        load: changeLoadSpy,
+        embedQuery: vi.fn(async () => [1, 0, 0]),
+      },
+      loadEmbeddingsIndex: async () => createFakeIndex(),
+    });
+
+    const changeInput = screen.getByRole('searchbox');
+    expect(changeLoadSpy).not.toHaveBeenCalled();
+    fireEvent.change(changeInput, { target: { value: 'erro' } });
+    await waitFor(() => expect(changeLoadSpy).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows spinner while embedQuery runs on an already-loaded model', async () => {
+    const user = userEvent.setup({ delay: null });
+    const embedDeferred = createDeferred<number[]>();
+    const client: EmbeddingClient = {
+      load: vi.fn(async () => {}),
+      embedQuery: vi.fn(async () => embedDeferred.promise),
+    };
+
+    renderHomePage({
+      embeddingClient: client,
+      loadEmbeddingsIndex: async () => createFakeIndex(),
+    });
+
+    const input = screen.getByRole('searchbox');
+    await user.type(input, 'minha tela sumiu');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+
+    expect(await screen.findByRole('status', { name: /buscando/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /buscando/i })).toBeDisabled();
+
+    embedDeferred.resolve([1, 0, 0]);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('status', { name: /buscando/i })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Buscar' })).toBeEnabled();
   });
 
   it('ranks matches above threshold with qualitative bands, opens detail modal, and shows empty state below threshold', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     Element.prototype.scrollIntoView = vi.fn();
 
     let nextVector = [1, 0, 0];
@@ -190,7 +338,7 @@ describe('semantic search UI seam', () => {
   });
 
   it('activates automatic lexical fallback when model fails to load and restores full list on clear', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     const failingClient: EmbeddingClient = {
       load: vi.fn(async () => {
@@ -223,7 +371,7 @@ describe('semantic search UI seam', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
     expect(
-      screen.getByRole('button', {
+      await screen.findByRole('button', {
         name: 'Tela branca ao limpar campo no formulário',
       }),
     ).toBeInTheDocument();
@@ -248,12 +396,13 @@ describe('semantic search UI seam', () => {
     await user.type(input, 'receita de bolo');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
     expect(
-      screen.getByText('Nenhum bug parecido encontrado'),
+      await screen.findByText('Nenhum bug parecido encontrado'),
     ).toBeInTheDocument();
 
-    // Clearing/closing search restores full list of all bugs
+    // Clearing search restores full list of all bugs and keeps search bar visible
     await user.click(screen.getByRole('button', { name: 'Limpar busca' }));
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(
       screen.getByRole('button', {
         name: 'Dashboard em branco por timing de montagem em micro-frontends',
