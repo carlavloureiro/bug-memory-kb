@@ -1,26 +1,19 @@
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 
 const LINE_COLOR = '#57554B';
 const RULE_MUTED = 'rgba(87, 85, 75, 0.35)';
-const BG_CREAM = '#F0EDDC';
-const INK = '#1B1B19';
-const INK_STRONG = '#111111';
+const BG_CREAM = '#f1eddd';
+const INK = '#1a1a17';
+const INK_STRONG = '#1a1a17';
 const LABEL_MUTED = '#6B6A5E';
 
 export const PageWrapper = styled.div`
-  height: 100vh;
+  min-height: 100vh;
   width: 100%;
   display: flex;
   flex-direction: column;
   background-color: ${BG_CREAM};
   color: ${INK};
-  overflow: hidden;
-
-  @media (max-width: 960px) {
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
-  }
 `;
 
 export const TopBar = styled.header`
@@ -62,71 +55,51 @@ export const BackButton = styled.button`
   }
 `;
 
-export const LayoutGrid = styled.main`
-  flex: 1;
+export const DetailHeader = styled.header`
+  flex-shrink: 0;
   width: 100%;
-  height: 100%;
-  min-height: 0;
+  padding: 1rem 0 0;
+  box-sizing: border-box;
+  background-color: ${BG_CREAM};
+`;
+
+export const BackRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 clamp(0.75rem, 1.5vw, 1.5rem);
+`;
+
+export const HeaderGrid = styled.div`
   display: grid;
-  grid-template-columns: minmax(250px, 27%) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-
-  @media (max-width: 960px) {
-    height: auto;
-    min-height: 100vh;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-`;
-
-export const LeftColumn = styled.aside`
-  height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  border-right: 1px solid ${LINE_COLOR};
-  min-width: 0;
-
-  @media (max-width: 960px) {
-    height: auto;
-    overflow-y: visible;
-    border-right: none;
-    border-bottom: 1px solid ${LINE_COLOR};
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  }
-
-  @media (max-width: 700px) {
-    display: flex;
-  }
-`;
-
-export const IdentityCell = styled.div`
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.1rem;
-  padding: 1.25rem clamp(1.25rem, 2.2vw, 2rem) 1.75rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(1.25rem, 2.4vw, 2.25rem);
+  align-items: start;
+  margin: 0.65rem clamp(1.75rem, 4.2vw, 4.5rem) 0;
   border-bottom: 1px solid ${LINE_COLOR};
 
   @media (max-width: 960px) {
-    grid-column: 1 / -1;
+    margin: 0.65rem clamp(1.25rem, 3.5vw, 2.5rem) 0;
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
   }
 `;
 
-export const TitleRow = styled.div`
+export const HeaderMain = styled.div`
   display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-  width: 100%;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 `;
 
 export const BugNumber = styled.span`
   font-family: 'Clash Display', sans-serif;
   font-weight: 700;
-  font-size: clamp(2.5rem, 3.8vw, 3.4rem);
+  font-size: clamp(3.25rem, 5.2vw, 4.75rem);
   line-height: 0.85;
   letter-spacing: -0.02em;
   color: #000000;
@@ -138,7 +111,7 @@ export const BugTitle = styled.h1`
   margin: 0;
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 600;
-  font-size: clamp(0.95rem, 1.35vw, 1.2rem);
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
   line-height: 1.25;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -146,31 +119,42 @@ export const BugTitle = styled.h1`
   word-break: break-word;
 `;
 
-export const MetaList = styled.dl`
-  margin: 0.25rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.1rem;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: #4A483F;
+export const MetaColumns = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
 `;
 
-export const MetaPair = styled.div`
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
+export const MetaColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.1rem clamp(0.85rem, 1.5vw, 1.5rem) 1.25rem 0;
 
-  dt {
-    font-weight: 600;
-    color: ${INK};
-    font-size: 0.78rem;
+  & + & {
+    border-left: 1px solid ${LINE_COLOR};
+    padding-left: clamp(0.85rem, 1.5vw, 1.5rem);
   }
 
-  dd {
-    margin: 0;
+  &:last-child {
+    padding-right: 0;
+  }
+
+  @media (max-width: 760px) {
+    padding: 0;
+
+    & + & {
+      border-left: none;
+      border-top: 1px solid ${RULE_MUTED};
+      padding-left: 0;
+      padding-top: 0.85rem;
+    }
   }
 `;
 
@@ -185,34 +169,6 @@ export const Badge = styled.span`
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-`;
-
-export const LeftCell = styled.div`
-  flex: 1 0 auto;
-  padding: 1.35rem clamp(1.25rem, 2.2vw, 2rem);
-  border-bottom: 1px solid ${LINE_COLOR};
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  min-width: 0;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  @media (max-width: 960px) and (min-width: 701px) {
-    flex: none;
-    border-bottom: none;
-    border-right: 1px solid ${LINE_COLOR};
-
-    &:last-child {
-      border-right: none;
-    }
-  }
-
-  @media (max-width: 700px) {
-    flex: none;
-  }
 `;
 
 export const CellLabel = styled.span`
@@ -243,22 +199,24 @@ export const Chip = styled.span`
 `;
 
 export const ConceptChipButton = styled.button`
-  display: inline-block;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid rgba(27, 27, 25, 0.35);
-  border-radius: 4px;
-  background-color: transparent;
-  color: ${INK};
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid ${INK_STRONG};
+  border-radius: 6px;
+  background-color: ${INK_STRONG};
+  color: ${BG_CREAM};
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.8rem;
+  font-weight: 500;
   line-height: 1.3;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 
   &:hover {
-    background-color: ${INK};
-    border-color: ${INK};
-    color: ${BG_CREAM};
+    background-color: #2B2B28;
+    border-color: #2B2B28;
   }
 
   &:focus-visible {
@@ -274,19 +232,15 @@ export const EmptyMetaText = styled.span`
   font-style: italic;
 `;
 
-export const ContentPanel = styled.div`
-  height: 100%;
-  min-height: 0;
+export const ContentPanel = styled.main`
+  flex: 1;
   min-width: 0;
-  overflow-y: auto;
   background-color: ${BG_CREAM};
   color: ${INK};
   padding: 0 clamp(1.75rem, 4.2vw, 4.5rem);
   box-sizing: border-box;
 
   @media (max-width: 960px) {
-    height: auto;
-    overflow-y: visible;
     padding: 0 clamp(1.25rem, 3.5vw, 2.5rem);
   }
 `;
@@ -298,7 +252,7 @@ export const IntroBlock = styled.div`
 
 export const SectionRow = styled.section`
   display: grid;
-  grid-template-columns: minmax(160px, 28%) minmax(0, 1fr);
+  grid-template-columns: minmax(140px, 22%) minmax(0, 1fr);
   gap: clamp(1.25rem, 3vw, 3.5rem);
   align-items: start;
   padding: clamp(2rem, 3.8vw, 3.25rem) 0;
@@ -555,36 +509,91 @@ export const NotFoundMessage = styled.p`
   color: #4A483F;
 `;
 
+const slideInFromRight = keyframes`
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+`;
+
 export const ModalBackdrop = styled.div`
   position: fixed;
   inset: 0;
-  background-color: rgba(17, 17, 17, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+  background-color: rgba(26, 26, 23, 0.5);
   z-index: 50;
 `;
 
-export const ModalDialog = styled.div`
-  width: 100%;
-  max-width: 720px;
-  max-height: 86vh;
-  overflow-y: auto;
-  background-color: ${BG_CREAM};
+export const DrawerShell = styled.div<{ $width: number; $minimizedCount: number }>`
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: ${({ $minimizedCount }) => $minimizedCount * 10}px;
+  width: ${({ $width }) => $width}px;
+  max-width: ${({ $minimizedCount }) => `calc(100vw - ${$minimizedCount * 10}px)`};
+  height: 100vh;
+  background-color: #f8f5e9;
   color: ${INK_STRONG};
-  border: 1.5px solid ${INK_STRONG};
-  border-radius: 10px;
-  box-shadow: 0 6px 0 ${INK_STRONG};
-  padding: 2rem;
+  box-shadow: -8px 0 28px rgba(26, 26, 23, 0.16);
+  display: flex;
+  flex-direction: row;
+  z-index: 60;
+  animation: ${slideInFromRight} 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+export const DrawerResizeHandle = styled.div`
+  width: 16px;
+  flex-shrink: 0;
+  height: 100%;
+  background-color: transparent;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid ${INK_STRONG};
+    outline-offset: -3px;
+  }
+`;
+
+export const ResizeGrip = styled.span<{ $color: string }>`
+  display: block;
+  width: 5px;
+  height: 56px;
+  border-radius: 999px;
+  background-color: ${({ $color }) => $color};
+  pointer-events: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
+
+  ${DrawerResizeHandle}:hover & {
+    transform: scaleY(1.1);
+    filter: brightness(0.92);
+  }
+`;
+
+export const DrawerBody = styled.div`
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1.75rem 2.75rem 2.5rem 2.25rem;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
   box-sizing: border-box;
 
   @media (max-width: 640px) {
-    padding: 1.25rem;
-    max-height: 92vh;
+    padding: 1.25rem 1.25rem 2rem;
   }
 `;
 
@@ -592,49 +601,215 @@ export const ModalHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+`;
+
+export const DrawerActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+`;
+
+export const DrawerMinimizeButton = styled.button`
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background-color: transparent;
+  color: ${INK_STRONG};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: rgba(26, 26, 23, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${INK_STRONG};
+    outline-offset: 2px;
+  }
 `;
 
 export const ModalTitle = styled.h2`
   margin: 0;
-  font-family: 'Clash Display', 'Plus Jakarta Sans', sans-serif;
-  font-size: 1.4rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid ${INK_STRONG};
+  font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 38px;
+  line-height: 1.1;
   color: ${INK_STRONG};
 `;
 
-export const ModalCloseButton = styled.button`
-  background: none;
-  border: 1px solid ${INK};
-  border-radius: 6px;
-  padding: 0.3rem 0.75rem;
+export const DrawerMarkdown = styled.div`
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.8125rem;
-  color: ${INK};
-  cursor: pointer;
+  font-size: 17px;
+  line-height: 1.7;
+  color: ${INK_STRONG};
 
-  &:hover {
-    background-color: ${INK};
-    color: ${BG_CREAM};
+  > div {
+    font-size: 17px;
+    line-height: 1.7;
+    color: ${INK_STRONG};
+  }
+
+  p,
+  li {
+    font-size: 17px;
+    line-height: 1.7;
+    color: ${INK_STRONG};
   }
 `;
 
-export const ModalConnectedItem = styled.button`
+export const ModalCloseButton = styled.button`
+  height: 44px;
+  background: transparent;
+  border: 1px solid ${INK_STRONG};
+  border-radius: 6px;
+  padding: 0 1rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: ${INK_STRONG};
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background-color: ${INK_STRONG};
+    color: #f8f5e9;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${INK_STRONG};
+    outline-offset: 2px;
+  }
+`;
+
+export const ModalConnectedItem = styled.button<{ $accentColor: string }>`
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.85rem;
-  background-color: #FAF8F4;
-  border: 1px solid #C8C3B0;
+  padding: 0.75rem 1rem;
+  background-color: #ece7d4;
+  border: none;
+  border-bottom: 4px solid ${({ $accentColor }) => $accentColor};
   border-radius: 6px;
   color: ${INK_STRONG};
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
 
   &:hover {
-    border-color: ${INK_STRONG};
+    filter: brightness(0.96);
+    transform: translateY(-1px);
   }
+
+  &:focus-visible {
+    outline: 2px solid ${INK_STRONG};
+    outline-offset: 2px;
+  }
+`;
+
+export const MinimizedDock = styled.nav`
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  z-index: 65;
+  pointer-events: none;
+`;
+
+export const FolderNumber = styled.span`
+  writing-mode: vertical-rl;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: ${INK_STRONG};
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+`;
+
+export const FolderStripButton = styled.button<{ $color: string }>`
+  pointer-events: auto;
+  position: relative;
+  width: 12px;
+  height: 100vh;
+  border: none;
+  padding: 0 0 1.25rem;
+  background-color: ${({ $color }) => $color};
+  color: ${INK_STRONG};
+  cursor: pointer;
+  filter: drop-shadow(-3px 0 6px rgba(26, 26, 23, 0.14));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  box-sizing: border-box;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:hover {
+    width: 46px;
+
+    ${FolderNumber} {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    width: 46px;
+    outline: 2px solid ${INK_STRONG};
+    outline-offset: -3px;
+
+    ${FolderNumber} {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+export const FolderTab = styled.span<{ $color: string; $top: number; $height: number }>`
+  position: absolute;
+  left: -30px;
+  top: ${({ $top }) => $top}px;
+  width: 42px;
+  height: ${({ $height }) => $height}px;
+  background-color: ${({ $color }) => $color};
+  border-radius: 12px 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.25rem;
+  box-sizing: border-box;
+  overflow: hidden;
+`;
+
+export const FolderTabLabel = styled.span`
+  writing-mode: vertical-rl;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.1;
+  color: ${INK_STRONG};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 100%;
 `;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { BugPage } from './pages/Bugs';
 import { BugDetailPage } from './pages/BugDetail';
@@ -28,7 +28,7 @@ export function HomePage({ searchDeps }: HomePageProps) {
     });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const state = location.state as { scrollToBugs?: boolean } | null;
     if (state?.scrollToBugs) {
       scrollToBugs('auto');
