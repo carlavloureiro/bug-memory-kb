@@ -4,7 +4,7 @@ import * as S from './styles';
 
 interface AnatomyTerm {
   label: string;
-  side: 'left' | 'right';
+  side: 'left' | 'right' | 'top';
   top: number;
   anchorX: number;
   lineLength: number;
@@ -49,6 +49,14 @@ const ANATOMY_TERMS: AnatomyTerm[] = [
     anchorX: 78.8,
     lineLength: 64,
     delay: 1.05,
+  },
+  {
+    label: 'stack overflow',
+    side: 'top',
+    top: 27,
+    anchorX: 50,
+    lineLength: 100,
+    delay: 1.35,
   },
 ];
 
@@ -164,18 +172,20 @@ const TECH_ITEMS: TechItem[] = [
   { id: 'vite', label: 'Vite', Icon: ViteIcon },
 ];
 
-export function HeroSection() {
+interface HeroSectionProps {
+  onExploreClick?: () => void;
+  onSearchClick?: () => void;
+}
+
+export function HeroSection({ onExploreClick, onSearchClick }: HeroSectionProps) {
   return (
     <S.HeroContainer>
       <S.HeroInner>
         <S.ContentColumn>
-          <S.Title>DIÁRIO DE BUGS</S.Title>
+          <S.Title>BUGPEDIA</S.Title>
           <S.Subtitle>EXPLORE BUGS REAIS E VEJA OS CONCEITOS EM AÇÃO</S.Subtitle>
           <S.Description>
-            Todo bug tem uma lição. Aqui estão as minhas. O que aprendi quebrando (e
-            consertando) coisas. Explore cenários reais de bugs que aconteceram e veja
-            como conceitos de React, TypeScript, React Native, CSS e outras
-            tecnologias de front-end aparecem na prática.
+            O que aprendi quebrando (e consertando) coisas, para você aplicar nos seus projetos. Explore bugs reais, clique nos conceitos destacados e entenda como React, TypeScript, React Native, CSS e outras tecnologias de front-end ajudam a resolvê-los.
           </S.Description>
 
           <S.TechList aria-label="Tecnologias abordadas">
@@ -194,8 +204,12 @@ export function HeroSection() {
           </S.TechList>
 
           <S.Actions>
-            <S.ActionLink to="/grafo">Explorar Bugs</S.ActionLink>
-            <S.ActionButton type="button">Pesquisar</S.ActionButton>
+            <S.ActionButton type="button" onClick={onExploreClick}>
+              Explorar Bugs
+            </S.ActionButton>
+            <S.ActionButton type="button" onClick={onSearchClick}>
+              Pesquisar
+            </S.ActionButton>
           </S.Actions>
         </S.ContentColumn>
 
@@ -215,7 +229,7 @@ export function HeroSection() {
                 aria-hidden="true"
               >
                 <S.CalloutBox>{term.label}</S.CalloutBox>
-                <S.CalloutLine $length={term.lineLength} />
+                <S.CalloutLine $side={term.side} $length={term.lineLength} />
               </S.AnatomyCallout>
             ))}
           </S.BeetleStage>

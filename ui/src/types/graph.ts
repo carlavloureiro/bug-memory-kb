@@ -7,6 +7,8 @@ export interface GraphNode {
   area?: string;
   degree: number;
   body?: string;
+  symptom?: string;
+  conceitos?: string[];
   date?: string;
   projeto?: string;
   stack?: string[];

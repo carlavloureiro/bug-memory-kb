@@ -1,41 +1,258 @@
 import styled from 'styled-components';
-import { Link } from 'react-router-dom';
 
-export const PageContainer = styled.main`
+export const PageContainer = styled.section`
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 1.5rem;
-  max-width: 1500px;
-  margin: 0 auto;
+  width: 100%;
+  background-color: #F0EDDC;
+  color: #111111;
+  padding: 2.5rem 0 4.5rem;
   box-sizing: border-box;
 `;
 
-export const Header = styled.header`
+export const FolderTabsBar = styled.div`
+  width: 100%;
+  border-bottom: 1.5px solid #1B1B19;
+`;
+
+export const FolderTabsInner = styled.div`
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(1.5rem, 6vw, 5rem);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-  gap: 1rem;
+  align-items: flex-end;
+  gap: 0.5rem;
 `;
 
-export const HeaderTitle = styled.h1`
-  font-size: 1.75rem;
-  color: ${({ theme }) => theme.colors.accent};
-  margin: 0;
-`;
-
-export const BackLink = styled(Link)`
-  color: ${({ theme }) => theme.colors.accent};
-  text-decoration: none;
-  font-weight: 500;
+export const FolderTabButton = styled.button<{ $active: boolean }>`
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  min-width: 148px;
+  height: 44px;
+  padding: 0.5rem 2rem 0.35rem;
+  margin-bottom: -1.5px;
+  border: none;
+  background: transparent;
+  color: ${({ $active }) => ($active ? '#F0EDDC' : '#1B1B19')};
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  z-index: ${({ $active }) => ($active ? 2 : 1)};
+  transition: color 0.15s ease;
+
+  &:focus-visible {
+    outline: 2px solid #1B1B19;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    min-width: 120px;
+    padding: 0.5rem 1.25rem 0.35rem;
+    font-size: 0.875rem;
+  }
+`;
+
+export const FolderTabShape = styled.svg<{ $active: boolean }>`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  path {
+    fill: ${({ $active }) => ($active ? '#1B1B19' : '#F0EDDC')};
+    stroke: #1B1B19;
+    stroke-width: 1.35;
+    transition: fill 0.15s ease;
+  }
+`;
+
+export const FolderTabLabel = styled.span`
+  position: relative;
+  z-index: 1;
+`;
+
+export const SectionContent = styled.div`
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem clamp(1.5rem, 6vw, 5rem) 0;
+`;
+
+export const BugsList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+`;
+
+export const BugRow = styled.article<{ $isDark: boolean }>`
+  display: grid;
+  grid-template-columns: 140px minmax(220px, 1fr) minmax(280px, 1.35fr);
+  gap: 2rem;
+  align-items: start;
+  padding: 2.25rem 2.5rem;
+  background-color: ${({ $isDark }) => ($isDark ? '#1B1B19' : 'transparent')};
+  color: ${({ $isDark }) => ($isDark ? '#F0EDDC' : '#111111')};
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 960px) {
+    grid-template-columns: 100px 1fr;
+    gap: 1.25rem 1.75rem;
+    padding: 1.75rem;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1.5rem 1.25rem;
+  }
+`;
+
+export const BugNumber = styled.span`
+  font-family: 'Clash Display', sans-serif;
+  font-weight: 700;
+  font-size: clamp(3.25rem, 5.2vw, 4.75rem);
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  user-select: none;
+`;
+
+export const BugInfoColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`;
+
+export const BugTitleButton = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  color: inherit;
+  cursor: pointer;
 
   &:hover {
     text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`;
+
+export const BugMetaBlock = styled.div<{ $isDark: boolean }>`
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: ${({ $isDark }) => ($isDark ? '#BEB9A6' : '#57554B')};
+`;
+
+export const BugMetaRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+`;
+
+export const BugMetaLabel = styled.span`
+  font-weight: 600;
+`;
+
+export const ConceptInlineButton = styled.button<{ $isDark: boolean }>`
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: ${({ $isDark }) => ($isDark ? '#E4E0CF' : '#2B2A26')};
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ $isDark }) => ($isDark ? '#FFFFFF' : '#000000')};
+  }
+`;
+
+export const BugSymptomColumn = styled.div<{ $isDark: boolean }>`
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: ${({ $isDark }) => ($isDark ? '#D6D2C2' : '#2B2A26')};
+  min-width: 0;
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  li {
+    margin-bottom: 0.2rem;
+  }
+
+  @media (max-width: 960px) and (min-width: 641px) {
+    grid-column: 2;
+  }
+`;
+
+export const ModalBackdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 17, 17, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 50;
+`;
+
+export const ModalDialog = styled.div`
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background-color: #F0EDDC;
+  color: #111111;
+  border: 1.5px solid #111111;
+  border-radius: 10px;
+  box-shadow: 0 6px 0 #111111;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-sizing: border-box;
+
+  @media (max-width: 640px) {
+    padding: 1.25rem;
+    max-height: 92vh;
   }
 `;
 
@@ -43,30 +260,19 @@ export const MainContent = styled.div`
   display: flex;
   flex: 1;
   gap: 1.5rem;
-  height: 650px;
-  min-height: 600px;
+  min-height: 520px;
   position: relative;
 
   @media (max-width: 900px) {
     flex-direction: column;
-    height: auto;
   }
 `;
 
-export const GraphArea = styled.div`
-  flex: 1;
-  height: 100%;
-  min-height: 500px;
-  display: flex;
-  flex-direction: column;
-`;
-
-/* Painel lateral: mesma altura do grafo, overflow-y: auto, largura entre 420 e 480px */
 export const SidePanel = styled.aside`
   width: 450px;
   min-width: 420px;
   max-width: 480px;
-  height: 100%;
+  max-height: 680px;
   overflow-y: auto;
   background-color: ${({ theme }) => theme.colors.surface};
   border: 1px solid ${({ theme }) => theme.colors.border};
@@ -95,35 +301,39 @@ export const PanelHeader = styled.div`
 
 export const Badge = styled.span<{ $isBug: boolean }>`
   display: inline-block;
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.55rem;
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  background-color: ${({ $isBug, theme }) => ($isBug ? theme.colors.accent : theme.colors.text)};
-  color: ${({ theme }) => theme.colors.background};
+  background-color: ${({ $isBug }) => ($isBug ? '#1B1B19' : '#57554B')};
+  color: #F0EDDC;
   width: fit-content;
 `;
 
 export const CloseButton = styled.button`
   background: transparent;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 4px;
-  padding: 0.25rem 0.5rem;
+  border: 1.5px solid #1B1B19;
+  border-radius: 6px;
+  padding: 0.3rem 0.7rem;
   cursor: pointer;
-  color: ${({ theme }) => theme.colors.text};
+  color: #111111;
+  font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.8125rem;
+  font-weight: 500;
 
   &:hover {
-    background-color: ${({ theme }) => theme.colors.background};
+    background-color: rgba(27, 27, 25, 0.08);
   }
 `;
 
 export const PanelTitle = styled.h2`
-  font-size: 1.25rem;
-  color: ${({ theme }) => theme.colors.text};
+  font-family: 'Clash Display', sans-serif;
+  font-weight: 600;
+  font-size: 1.4rem;
+  color: #111111;
   margin: 0;
-  line-height: 1.35;
+  line-height: 1.25;
   word-break: break-word;
 `;
 
@@ -132,8 +342,8 @@ export const MetadataSection = styled.div`
   flex-direction: column;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: ${({ theme }) => theme.colors.textMuted};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  color: #57554B;
+  border-bottom: 1px solid #C8C3B0;
   padding-bottom: 0.875rem;
 `;
 
@@ -141,10 +351,10 @@ export const MetadataItem = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: #111111;
 
   span.label {
-    color: ${({ theme }) => theme.colors.textMuted};
+    color: #57554B;
     font-size: 0.8125rem;
     min-width: 55px;
   }
@@ -158,7 +368,7 @@ export const ChipGroup = styled.div`
 `;
 
 export const ChipLabel = styled.span`
-  color: ${({ theme }) => theme.colors.textMuted};
+  color: #57554B;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -171,18 +381,33 @@ export const ChipList = styled.div`
 `;
 
 export const Chip = styled.span`
-  background-color: ${({ theme }) => theme.colors.background};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  background-color: #EAE6D1;
+  border: 1px solid #C8C3B0;
   border-radius: 4px;
-  padding: 0.15rem 0.45rem;
+  padding: 0.15rem 0.5rem;
   font-size: 0.75rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: #111111;
+`;
+
+export const ChipButton = styled.button`
+  background-color: #1B1B19;
+  border: 1px solid #1B1B19;
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: #F0EDDC;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.85;
+  }
 `;
 
 export const ContentSection = styled.div`
   display: flex;
   flex-direction: column;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+  border-bottom: 1px solid #C8C3B0;
   padding-bottom: 1.25rem;
 `;
 
@@ -194,7 +419,7 @@ export const ConnectedSection = styled.div`
 
 export const ConnectedTitle = styled.h3`
   font-size: 0.9375rem;
-  color: ${({ theme }) => theme.colors.text};
+  color: #111111;
   margin: 0;
 `;
 
@@ -209,12 +434,12 @@ export const ConnectedList = styled.ul`
 
 export const ConnectedItemButton = styled.button`
   background: transparent;
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  border: 1px solid #C8C3B0;
   border-radius: 6px;
   padding: 0.5rem 0.75rem;
   text-align: left;
   cursor: pointer;
-  color: ${({ theme }) => theme.colors.text};
+  color: #111111;
   font-family: inherit;
   font-size: 0.875rem;
   transition: background-color 0.15s, border-color 0.15s;
@@ -223,35 +448,21 @@ export const ConnectedItemButton = styled.button`
   gap: 0.2rem;
 
   &:hover {
-    background-color: ${({ theme }) => theme.colors.background};
-    border-color: ${({ theme }) => theme.colors.accent};
+    background-color: #EAE6D1;
+    border-color: #1B1B19;
   }
 `;
 
 export const ConnectedItemType = styled.span<{ $isBug: boolean }>`
   font-size: 0.75rem;
-  color: ${({ $isBug, theme }) => ($isBug ? theme.colors.accent : theme.colors.textMuted)};
+  color: ${({ $isBug }) => ($isBug ? '#1B1B19' : '#57554B')};
+  font-weight: 600;
 `;
 
 export const EmptyConnected = styled.p`
   font-size: 0.875rem;
-  color: ${({ theme }) => theme.colors.textMuted};
+  color: #57554B;
   margin: 0;
-`;
-
-export const AccessibleDetails = styled.details`
-  margin-top: 1.5rem;
-  background-color: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-`;
-
-export const AccessibleSummary = styled.summary`
-  font-weight: 600;
-  cursor: pointer;
-  color: ${({ theme }) => theme.colors.text};
-  user-select: none;
 `;
 
 export const ListSection = styled.div`
@@ -309,16 +520,15 @@ export const StateContainer = styled.div`
   align-items: center;
   justify-content: center;
   flex: 1;
-  min-height: 400px;
-  background-color: ${({ theme }) => theme.colors.surface};
-  border: 1px solid ${({ theme }) => theme.colors.border};
+  min-height: 300px;
+  border: 1px solid #C8C3B0;
   border-radius: 8px;
   padding: 2rem;
   text-align: center;
 `;
 
-export const StateMessage = styled.p<{ $isError?: boolean }>`
+export const StateMessage = styled.p`
   font-size: 1.125rem;
-  color: ${({ $isError, theme }) => ($isError ? theme.colors.accent : theme.colors.text)};
+  color: #111111;
   margin: 0;
 `;
