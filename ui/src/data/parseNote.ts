@@ -80,3 +80,59 @@ export function extractSection(
   const content = sectionLines.join('\n').trim();
   return content || undefined;
 }
+
+export interface MarkdownSection {
+  heading: string;
+  content: string;
+}
+
+export function parseSections(markdown: string): {
+  intro: string;
+  sections: MarkdownSection[];
+} {
+  const lines = markdown.split(/\r?\n/);
+  const introLines: string[] = [];
+  const sections: MarkdownSection[] = [];
+  let currentHeading: string | null = null;
+  let currentLines: string[] = [];
+  let inCodeFence = false;
+
+  const flush = () => {
+    if (currentHeading !== null) {
+      sections.push({
+        heading: currentHeading,
+        content: currentLines.join('\n').trim(),
+      });
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      inCodeFence = !inCodeFence;
+    }
+
+    if (!inCodeFence) {
+      const headingMatch = line.match(/^##\s+(.+)$/);
+      if (headingMatch) {
+        flush();
+        currentHeading = headingMatch[1].trim();
+        currentLines = [];
+        continue;
+      }
+    }
+
+    if (currentHeading === null) {
+      introLines.push(line);
+    } else {
+      currentLines.push(line);
+    }
+  }
+
+  flush();
+
+  return {
+    intro: introLines.join('\n').trim(),
+    sections,
+  };
+}

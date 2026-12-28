@@ -526,25 +526,40 @@ export const StateMessage = styled.p`
 
 export const SearchSection = styled.section`
   margin-bottom: 2rem;
-  padding: 1.5rem;
-  border: 1.5px solid #1B1B19;
-  background-color: #FAF8F4;
+  padding: 1rem 1.25rem;
+  border-radius: 23px;
+  
+  
+
+  @media (max-width: 640px) {
+    padding: 0.875rem 1rem;
+  }
 `;
 
 export const SearchHeader = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 1.25rem;
 `;
 
 export const SearchTitle = styled.h2`
   margin: 0;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.2;
   color: #1B1B19;
+`;
+
+export const SearchSubtitle = styled.p`
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 200;
+  line-height: 1.4;
+  color: #1b1b19ae;
 `;
 
 export const SearchCloseButton = styled.button`
@@ -564,23 +579,72 @@ export const SearchCloseButton = styled.button`
 
 export const SearchForm = styled.form`
   display: flex;
-  gap: 0.75rem;
   align-items: stretch;
+  gap: 0.5rem;
 
   @media (max-width: 640px) {
     flex-direction: column;
+    gap: 0.75rem;
   }
 `;
 
-export const SearchInput = styled.input`
+export const SearchInputWrapper = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
-  padding: 0.75rem 1rem;
-  border: 1.5px solid #1B1B19;
-  background-color: #FFFFFF;
+
+  @media (max-width: 640px) {
+    flex: none;
+    width: 100%;
+  }
+`;
+
+export const SearchIcon = styled.span`
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1B1B19;
+  pointer-events: none;
+`;
+
+export const SearchInput = styled.input`
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.9rem;
+  padding: 0 1rem 0 2.4rem;
+  background-color: transparent;
   color: #111111;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  font-weight: 300;
+  border: 1px solid #1B1B19;
+  border-radius: 8px;
+  box-shadow: 0 0 2.5px rgba(27, 27, 25, 0.54);
+  border-radius: 8px;
+
+  @media (max-width: 640px) {
+    border-radius: 8px;
+  }
+
+  &::placeholder {
+    color: #1b1b19ae;
+    font-weight: 200;
+    opacity: 1;
+  }
+
+  &:focus {
+    outline: 2px solid #1B1B19;
+    outline-offset: 2px;
+  }
 
   &:disabled {
     background-color: #EAE6D1;
@@ -596,23 +660,30 @@ const spin = keyframes`
 `;
 
 export const SearchSubmitButton = styled.button`
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-width: 120px;
-  padding: 0.75rem 1.5rem;
+  min-width: 9rem;
+  height: 2.8rem;
+  padding: 0 1.5rem;
+   border-radius: 8px;
   border: 1.5px solid #1B1B19;
   background-color: #1B1B19;
   color: #F0EDDC;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
     opacity: 0.7;
     cursor: not-allowed;
+  }
+
+  @media (max-width: 640px) {
+    border-radius: 8px;
   }
 `;
 
@@ -634,6 +705,10 @@ export const SearchStatus = styled.p`
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.875rem;
   color: #57554B;
+
+  &:empty {
+    margin: 0;
+  }
 `;
 
 export const SearchEmpty = styled.div`

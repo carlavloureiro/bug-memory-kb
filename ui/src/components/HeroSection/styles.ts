@@ -186,8 +186,21 @@ export const BugIllustration = styled.img`
   user-select: none;
 `;
 
+type CalloutSide = 'left' | 'right' | 'top';
+
+const fadeInTopCallout = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
 interface CalloutProps {
-  $side: 'left' | 'right';
+  $side: CalloutSide;
   $top: number;
   $anchorX: number;
   $delay: number;
@@ -219,6 +232,21 @@ export const AnatomyCallout = styled.div<CalloutProps>`
     opacity: 1;
     transform: translateY(-50%);
   }
+
+  ${({ $side, $top }) =>
+    $side === 'top' &&
+    css`
+      flex-direction: column;
+      top: auto;
+      bottom: ${100 - $top}%;
+      transform: none;
+      translate: -50% 0;
+      animation-name: ${fadeInTopCallout};
+
+      @media (prefers-reduced-motion: reduce) {
+        transform: none;
+      }
+    `}
 `;
 
 export const CalloutBox = styled.span`
@@ -239,7 +267,7 @@ export const CalloutBox = styled.span`
   }
 `;
 
-export const CalloutLine = styled.span<{ $length: number }>`
+export const CalloutLine = styled.span<{ $side: CalloutSide; $length: number }>`
   display: block;
   width: ${({ $length }) => `${$length}px`};
   height: 1px;
@@ -249,4 +277,16 @@ export const CalloutLine = styled.span<{ $length: number }>`
   @media (max-width: 640px) {
     width: ${({ $length }) => `${Math.max(18, Math.round($length * 0.35))}px`};
   }
+
+  ${({ $side, $length }) =>
+    $side === 'top' &&
+    css`
+      width: 1px;
+      height: ${$length}px;
+
+      @media (max-width: 640px) {
+        width: 1px;
+        height: ${Math.max(18, Math.round($length * 0.35))}px;
+      }
+    `}
 `;

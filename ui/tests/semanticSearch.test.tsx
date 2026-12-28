@@ -3,9 +3,10 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
 import { HomePage } from '../src/App';
+import { BugDetailPage } from '../src/pages/BugDetail';
 import { theme } from '../src/styles/theme';
 import type { EmbeddingsIndex } from '../src/search/config';
 import type { EmbeddingClient } from '../src/search/types';
@@ -50,7 +51,10 @@ function renderHomePage(searchDeps: {
   return render(
     <ThemeProvider theme={theme}>
       <MemoryRouter>
-        <HomePage searchDeps={searchDeps} />
+        <Routes>
+          <Route path="/" element={<HomePage searchDeps={searchDeps} />} />
+          <Route path="/bugs/:bugId" element={<BugDetailPage />} />
+        </Routes>
       </MemoryRouter>
     </ThemeProvider>,
   );
@@ -78,12 +82,20 @@ describe('semantic search UI seam', { timeout: 15000 }, () => {
     render(
       <ThemeProvider theme={theme}>
         <MemoryRouter>
-          <HomePage
-            searchDeps={{
-              embeddingClient: client,
-              loadEmbeddingsIndex: async () => createFakeIndex(),
-            }}
-          />
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <HomePage
+                  searchDeps={{
+                    embeddingClient: client,
+                    loadEmbeddingsIndex: async () => createFakeIndex(),
+                  }}
+                />
+              }
+            />
+            <Route path="/bugs/:bugId" element={<BugDetailPage />} />
+          </Routes>
         </MemoryRouter>
       </ThemeProvider>,
     );
@@ -271,12 +283,20 @@ describe('semantic search UI seam', { timeout: 15000 }, () => {
     render(
       <ThemeProvider theme={theme}>
         <MemoryRouter>
-          <HomePage
-            searchDeps={{
-              embeddingClient: client,
-              loadEmbeddingsIndex: async () => createFakeIndex(),
-            }}
-          />
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <HomePage
+                  searchDeps={{
+                    embeddingClient: client,
+                    loadEmbeddingsIndex: async () => createFakeIndex(),
+                  }}
+                />
+              }
+            />
+            <Route path="/bugs/:bugId" element={<BugDetailPage />} />
+          </Routes>
         </MemoryRouter>
       </ThemeProvider>,
     );
@@ -312,22 +332,29 @@ describe('semantic search UI seam', { timeout: 15000 }, () => {
     expect(screen.getByText('Parecido')).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
 
-    // Clicking a result opens the existing details modal
+    // Clicking a result navigates to the bug detail page
     await user.click(
       screen.getByRole('button', {
         name: 'Dashboard em branco por timing de montagem em micro-frontends',
       }),
     );
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Fechar painel de detalhes' }),
-    );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /dashboard em branco por timing de montagem em micro-frontends/i,
+      }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Voltar para a listagem de bugs' }),
+    );
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
 
     // Below threshold -> empty state
     nextVector = [0, 0, 1];
-    await user.clear(input);
-    await user.type(input, 'receita de bolo de cenoura');
+    const returnedInput = screen.getByRole('searchbox');
+    await user.clear(returnedInput);
+    await user.type(returnedInput, 'receita de bolo de cenoura');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
 
     await waitFor(() => {
@@ -386,14 +413,22 @@ describe('semantic search UI seam', { timeout: 15000 }, () => {
         name: 'Tela branca ao limpar campo no formulário',
       }),
     );
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: /tela branca ao limpar campo no formulário/i,
+      }),
+    ).toBeInTheDocument();
     await user.click(
-      screen.getByRole('button', { name: 'Fechar painel de detalhes' }),
+      screen.getByRole('button', { name: 'Voltar para a listagem de bugs' }),
     );
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
 
     // Out-of-scope query in lexical fallback shows empty state
-    await user.clear(input);
-    await user.type(input, 'receita de bolo');
+    const returnedInput = screen.getByRole('searchbox');
+    await user.clear(returnedInput);
+    await user.type(returnedInput, 'receita de bolo');
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
     expect(
       await screen.findByText('Nenhum bug parecido encontrado'),

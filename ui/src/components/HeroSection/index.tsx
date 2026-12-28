@@ -4,7 +4,7 @@ import * as S from './styles';
 
 interface AnatomyTerm {
   label: string;
-  side: 'left' | 'right';
+  side: 'left' | 'right' | 'top';
   top: number;
   anchorX: number;
   lineLength: number;
@@ -49,6 +49,14 @@ const ANATOMY_TERMS: AnatomyTerm[] = [
     anchorX: 78.8,
     lineLength: 64,
     delay: 1.05,
+  },
+  {
+    label: 'stack overflow',
+    side: 'top',
+    top: 27,
+    anchorX: 50,
+    lineLength: 100,
+    delay: 1.35,
   },
 ];
 
@@ -221,7 +229,7 @@ export function HeroSection({ onExploreClick, onSearchClick }: HeroSectionProps)
                 aria-hidden="true"
               >
                 <S.CalloutBox>{term.label}</S.CalloutBox>
-                <S.CalloutLine $length={term.lineLength} />
+                <S.CalloutLine $side={term.side} $length={term.lineLength} />
               </S.AnatomyCallout>
             ))}
           </S.BeetleStage>

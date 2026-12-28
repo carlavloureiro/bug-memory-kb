@@ -1,10 +1,12 @@
 import { forwardRef, Fragment, memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import type { GraphNode } from '../../types/graph';
 import { MarkdownView } from '../../components/MarkdownView';
 import { loadNotes } from '../../data/loadNotes';
 import { SEARCH_CONFIG, type EmbeddingsIndex } from '../../search/config';
 import { buildIndexableText, formatModelInput } from '../../search/preprocessing';
+import { BugLoaderArea } from '../../components/BugLoader';
 import {
   getRelevanceBand,
   rankLexicalDocuments,
@@ -231,6 +233,7 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
     { id, searchOpen = false, searchTrigger = 0, onCloseSearch, searchDeps },
     ref,
   ) {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<ActiveTab>('bugs');
     const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
     const [modelStatus, setModelStatus] = useState<ModelStatus>('idle');
@@ -399,8 +402,8 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
       [data]
     );
 
-    const existingNodeIds = useMemo(
-      () => new Set(data.nodes.map((n) => n.id)),
+    const nodesById = useMemo(
+      () => new Map(data.nodes.map((n) => [n.id, n])),
       [data]
     );
 
@@ -430,11 +433,16 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
 
     const handleSelectNote = useCallback(
       (noteId: string) => {
-        if (existingNodeIds.has(noteId)) {
-          setSelectedNodeId(noteId);
+        const target = nodesById.get(noteId);
+        if (!target) return;
+        if (target.type === 'bug') {
+          setSelectedNodeId(null);
+          navigate(`/bugs/${target.id}`);
+          return;
         }
+        setSelectedNodeId(target.id);
       },
-      [existingNodeIds],
+      [nodesById, navigate],
     );
 
     const handleClearOrCloseSearch = () => {
@@ -560,35 +568,47 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
             <div role="tabpanel" aria-label="Bugs">
               <S.SearchSection aria-label="Busca semântica de bugs">
                 <S.SearchHeader>
-                  <S.SearchTitle>Descreva o problema com suas palavras</S.SearchTitle>
-                  {(queryText.length > 0 || hasSearched) && (
-                    <S.SearchCloseButton
-                      type="button"
-                      onClick={handleClearOrCloseSearch}
-                    >
-                      Limpar busca
-                    </S.SearchCloseButton>
-                  )}
+                  <S.SearchTitle>Encontre um bug</S.SearchTitle>
+                  <S.SearchSubtitle>Descreva o problema com suas palavras</S.SearchSubtitle>
                 </S.SearchHeader>
 
                 <S.SearchForm onSubmit={handleSearchSubmit}>
-                  <S.SearchInput
-                    ref={searchInputRef}
-                    type="search"
-                    value={queryText}
-                    onFocus={startModelLoad}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      startModelLoad();
-                      setQueryText(value);
-                      if (value.trim() === '' && hasSearched) {
-                        setHasSearched(false);
-                        setSearchResults([]);
-                      }
-                    }}
-                    placeholder="Ex.: minha tela fica branca quando clico em voltar"
-                    aria-label="Descreva o problema"
-                  />
+                  <S.SearchInputWrapper>
+                    <S.SearchIcon aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.6" />
+                        <path
+                          d="M20 20l-4.05-4.05"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </S.SearchIcon>
+                    <S.SearchInput
+                      ref={searchInputRef}
+                      type="search"
+                      value={queryText}
+                      onFocus={startModelLoad}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        startModelLoad();
+                        setQueryText(value);
+                        if (value.trim() === '' && hasSearched) {
+                          setHasSearched(false);
+                          setSearchResults([]);
+                        }
+                      }}
+                      placeholder="Ex.: minha tela fica branca quando clico em voltar"
+                      aria-label="Descreva o problema"
+                    />
+                  </S.SearchInputWrapper>
                   <S.SearchSubmitButton
                     type="submit"
                     disabled={isSearching}
@@ -612,82 +632,89 @@ export const BugPage = forwardRef<HTMLElement, BugPageProps>(
                   {modelStatus === 'fallback' &&
                     'Busca semântica indisponível neste momento; usando busca por palavras-chave.'}
                 </S.SearchStatus>
+              </S.SearchSection>
 
+              <BugLoaderArea
+                open={isSearching}
+                onCancel={() => {
+                  latestSubmitIdRef.current += 1;
+                  setIsSearching(false);
+                }}
+              >
                 {hasSearched && displayedBugs.length === 0 && (
                   <S.SearchEmpty>Nenhum bug parecido encontrado</S.SearchEmpty>
                 )}
-              </S.SearchSection>
+                <S.BugsList>
+                  {displayedBugs.map(({ bug, relevance }, index) => {
+                    const isDark = index % 2 === 1;
+                    return (
+                      <S.BugRow
+                        key={bug.id}
+                        $isDark={isDark}
+                        onClick={() => navigate(`/bugs/${bug.id}`)}
+                      >
+                        <S.BugNumber>{formatRowNumber(index)}</S.BugNumber>
 
-              <S.BugsList>
-                {displayedBugs.map(({ bug, relevance }, index) => {
-                  const isDark = index % 2 === 1;
-                  return (
-                    <S.BugRow
-                      key={bug.id}
-                      $isDark={isDark}
-                      onClick={() => setSelectedNodeId(bug.id)}
-                    >
-                      <S.BugNumber>{formatRowNumber(index)}</S.BugNumber>
+                        <S.BugInfoColumn>
+                          {relevance && (
+                            <S.RelevanceBadge>{relevance}</S.RelevanceBadge>
+                          )}
+                          <S.BugTitleButton
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/bugs/${bug.id}`);
+                            }}
+                          >
+                            {bug.title}
+                          </S.BugTitleButton>
 
-                      <S.BugInfoColumn>
-                        {relevance && (
-                          <S.RelevanceBadge>{relevance}</S.RelevanceBadge>
-                        )}
-                        <S.BugTitleButton
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedNodeId(bug.id);
-                          }}
-                        >
-                          {bug.title}
-                        </S.BugTitleButton>
+                          {((bug.stack && bug.stack.length > 0) ||
+                            (bug.conceitos && bug.conceitos.length > 0)) && (
+                            <S.BugMetaBlock $isDark={isDark}>
+                              {bug.stack && bug.stack.length > 0 && (
+                                <S.BugMetaRow>
+                                  <S.BugMetaLabel>Stack:</S.BugMetaLabel>
+                                  <span>{bug.stack.join(', ')}</span>
+                                </S.BugMetaRow>
+                              )}
+                              {bug.conceitos && bug.conceitos.length > 0 && (
+                                <S.BugMetaRow>
+                                  <S.BugMetaLabel>Conceitos:</S.BugMetaLabel>
+                                  <span>
+                                    {bug.conceitos.map((conceito, cIdx) => (
+                                      <Fragment key={conceito}>
+                                        {cIdx > 0 && ', '}
+                                        <S.ConceptInlineButton
+                                          type="button"
+                                          $isDark={isDark}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleSelectNote(conceito);
+                                          }}
+                                        >
+                                          {conceito}
+                                        </S.ConceptInlineButton>
+                                      </Fragment>
+                                    ))}
+                                  </span>
+                                </S.BugMetaRow>
+                              )}
+                            </S.BugMetaBlock>
+                          )}
+                        </S.BugInfoColumn>
 
-                        {((bug.stack && bug.stack.length > 0) ||
-                          (bug.conceitos && bug.conceitos.length > 0)) && (
-                          <S.BugMetaBlock $isDark={isDark}>
-                            {bug.stack && bug.stack.length > 0 && (
-                              <S.BugMetaRow>
-                                <S.BugMetaLabel>Stack:</S.BugMetaLabel>
-                                <span>{bug.stack.join(', ')}</span>
-                              </S.BugMetaRow>
-                            )}
-                            {bug.conceitos && bug.conceitos.length > 0 && (
-                              <S.BugMetaRow>
-                                <S.BugMetaLabel>Conceitos:</S.BugMetaLabel>
-                                <span>
-                                  {bug.conceitos.map((conceito, cIdx) => (
-                                    <Fragment key={conceito}>
-                                      {cIdx > 0 && ', '}
-                                      <S.ConceptInlineButton
-                                        type="button"
-                                        $isDark={isDark}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleSelectNote(conceito);
-                                        }}
-                                      >
-                                        {conceito}
-                                      </S.ConceptInlineButton>
-                                    </Fragment>
-                                  ))}
-                                </span>
-                              </S.BugMetaRow>
-                            )}
-                          </S.BugMetaBlock>
-                        )}
-                      </S.BugInfoColumn>
-
-                      <S.BugSymptomColumn $isDark={isDark}>
-                        <SymptomMarkdown
-                          symptom={bug.symptom}
-                          onSelectNote={handleSelectNote}
-                        />
-                      </S.BugSymptomColumn>
-                    </S.BugRow>
-                  );
-                })}
-              </S.BugsList>
+                        <S.BugSymptomColumn $isDark={isDark}>
+                          <SymptomMarkdown
+                            symptom={bug.symptom}
+                            onSelectNote={handleSelectNote}
+                          />
+                        </S.BugSymptomColumn>
+                      </S.BugRow>
+                    );
+                  })}
+                </S.BugsList>
+              </BugLoaderArea>
             </div>
           )}
 
